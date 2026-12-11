@@ -10,25 +10,17 @@ QMAKE_CXXFLAGS += -Wno-deprecated-register
 
 BISONSOURCES = vvp.y
 
-bison_decl.name = bison_decl
-bison_decl.input = BISONSOURCES
-bison_decl.variable_out = GENERATED_FILES
-bison_decl.commands = \
--$(DEL_FILE) vvp.tab.h vvp.tab.c yacc.h yacc.cpp$$escape_expand(\\n\\t) \  
-bison -d ${QMAKE_FILE_IN}$$escape_expand(\\n\\t) \
-$(COPY) vvp.tab.h yacc.h$$escape_expand(\\n\\t) \
-$(COPY) vvp.tab.c yacc.cpp
-bison_decl.output = yacc.h
-bison_decl.dependency_type = TYPE_C
-QMAKE_EXTRA_COMPILERS += bison_decl
+tokens.input = BISONSOURCES
+tokens.output = vvp.tab.h
+tokens.commands = bison --defines=${QMAKE_FILE_OUT} -o /dev/null ${QMAKE_FILE_IN}
+tokens.variable_out = GENERATED_FILES
 
-bison_impl.name = bisonsource
-bison_impl.input = BISONSOURCES
-bison_impl.variable_out = GENERATED_SOURCES
-bison_impl.commands = $$escape_expand(\\n)
-bison_impl.depends = yacc.h
-bison_impl.output = yacc.cpp
-QMAKE_EXTRA_COMPILERS += bison_impl
+parser.input = BISONSOURCES
+parser.output = yacc.cpp
+parser.commands = bison -o ${QMAKE_FILE_OUT} ${QMAKE_FILE_IN}
+parser.variable_out = GENERATED_SOURCES
+QMAKE_EXTRA_COMPILERS += tokens parser
+lex.depends += vvp.tab.h
 
 XXDSOURCES = ../generation/vvwrappers.hpp
 xxd.output = ../generation/vvwrappers.xxd.h
