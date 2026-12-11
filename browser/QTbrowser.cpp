@@ -60,7 +60,7 @@
 #include <QUrl>
 #include <QtGui>
 #include <QTextBrowser>
-#include <QStyleHints>
+#include <QPalette>
 
 using namespace Qt;
 
@@ -1881,29 +1881,21 @@ void QTbrowser::delete_cb() {
     return;
   }
 
-  // detect if dark theme
-  auto scheme = QGuiApplication::styleHints()->colorScheme();
-  bool isLightTheme = scheme == Qt::ColorScheme::Dark ? false : true;
-
-  // ask user to confirm
-  std::string msg = "<qt>Do you really want to delete this object?<br>";
-  if (isLightTheme)
-    msg += "<font color=darkblue><center>";
-  else
-    msg += "<font color=#A8DADC><center>";
-
-  if (sysInfo.selNode->isHObj)
-    msg += sysInfo.selNode->screenName;
-  else
-    msg += sysInfo.selNode->baseName;
-  msg += "</font></center>";
+  const QPalette dialogPalette = QApplication::palette("QMessageBox");
+  const bool isLightTheme = dialogPalette.windowText().color().lightness() <
+                            dialogPalette.window().color().lightness();
+  const char *name = sysInfo.selNode->isHObj ? sysInfo.selNode->screenName
+                                            : sysInfo.selNode->baseName;
+  QString msg = QStringLiteral("<qt>Do you really want to delete this object?"
+                               "<center><font color=\"%1\">%2</font></center>")
+                    .arg(isLightTheme ? "#00008b" : "#a8dadc",
+                         QString::fromUtf8(name).toHtmlEscaped());
   if (sysInfo.selNode->expandable) {
-    if (isLightTheme)
-      msg += "<br><font color=darkred>It has extensions.</font>";
-    else
-      msg += "<br><font color=#B44A52>It has extensions.</font>";
+    msg += QStringLiteral("<br><font color=\"%1\">It has extensions.</font>")
+               .arg(isLightTheme ? "#8b0000" : "#ff9ca4");
   }
-  if (!vlabxutils::askYesNo(this, msg, "Please confirm")) {
+  msg += "</qt>";
+  if (!vlabxutils::askYesNo(this, msg.toStdString(), "Please confirm")) {
     return;
   }
 

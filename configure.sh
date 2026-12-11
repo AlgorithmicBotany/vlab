@@ -4,43 +4,14 @@
 # qmake projects need to pick up the change.
 rm -f .qmake.stash
 
-# detect platform
-case "$(uname)" in
-	'Linux' )
-		platform='linux'
-		;;
-	'Darwin' )
-		platform='osx'
-		;;
-	* )
-		platform='unknown'
-		;;
-esac
-
-# set tool names
-makebin="make"
-case $platform in
-	'linux' )
-		qmakebin='qmake'
-		;;
-	* )
-		qmakebin="qmake"
-		;;
-esac
-cmakebin="cmake"
-findbin="find"
-
-# Until we actually need cmake, there is no need to check if it is installed
-#for tool in $qmakebin $makebin $cmakebin $findbin; do
-for tool in $qmakebin $makebin $findbin; do
-	if ! type $tool >/dev/null 2>&1; then
-		echo "ERROR: \"$tool\" not found."
-		echo "       This is needed by $scriptname to work. Check your"
-		echo "       \$PATH variable or install the tool \"$tool\"."
-		exit 2
-	fi
+makebin=make
+findbin=find
+for tool in "$makebin" "$findbin"; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "Required build tool '$tool' was not found in PATH." >&2
+    exit 2
+  fi
 done
-
 
 if ! [ -x ./configure.sh ]; then
   echo "Error, this script must be launched from the base directory of the VLab repository"
@@ -52,32 +23,31 @@ platform=$(uname)
 QMAKEOPTS=()
 
 function create_cache() {
-  if [ ! -z "${CXX}" ]; then
-    echo "CXX=${CXX}" >> config_cache.sh
-    QMAKEOPTS=( "${QMAKEOPTS[@]}" "QMAKE_CXX=${CXX}" )
+  if [[ -n "$CXX" ]]; then
+    QMAKEOPTS+=("QMAKE_CXX=$CXX")
   fi
-  if [ ! -z "${CC}" ]; then
-    echo "CC=${CC}" >> config_cache.sh
-    QMAKEOPTS=( "${QMAKEOPTS[@]}" "QMAKE_CC=${CC}" )
+  if [[ -n "$CC" ]]; then
+    QMAKEOPTS+=("QMAKE_CC=$CC")
   fi
-  echo "QMAKEOPTS=(${QMAKEOPTS[@]})" > config_cache.sh
-  cat >> config_cache.sh <<EOF
+  {
+    printf 'qmakebin=%q\n' "$qmakebin"
+    declare -p QMAKEOPTS
+    cat <<'EOF'
 function qmake_os() {
-  $qmakebin "\${QMAKEOPTS[@]}" "\$@"
-  return \$?
+  "$qmakebin" "${QMAKEOPTS[@]}" "$@"
 }
 
 function configureBase() {
-  if ! qmake_os; then
-    exit -1
-  fi
+  qmake_os || exit 1
 }
-
+EOF
+    cat <<EOF
 function installScript() {
   cd Distribution
   $INSTALLSCRIPT $INSTALLOPTION
 }
 EOF
+  } > config_cache.sh
   chmod +x config_cache.sh
 }
 
@@ -145,27 +115,23 @@ while true; do
             arm64)
               QTARCHS="arm64"
               INSTALLOPTION="--64"
-	      rm config_lpfg.pri
-	      echo "CONFIG += arm64" > config_lpfg.pri
+              echo "CONFIG += arm64" > config_lpfg.pri
               ;;
 
             x86)
               QTARCHS="x86"
               INSTALLOPTION="--32"
-	      rm config_lpfg.pri
-	      echo "CONFIG += x86" > config_lpfg.pri
+              echo "CONFIG += x86" > config_lpfg.pri
               ;;
             x86_64)
               QTARCHS="x86_64"
               INSTALLOPTION="--64"
-	      rm config_lpfg.pri
-	      echo "CONFIG += x86_64" > config_lpfg.pri
+              echo "CONFIG += x86_64" > config_lpfg.pri
               ;;
             both)
               QTARCHS="'x86 x86_64'"
               INSTALLOPTION="--both"
-	      rm config_lpfg.pri
-	      echo "CONFIG += x86 x86_64" > config_lpfg.pri
+              echo "CONFIG += x86 x86_64" > config_lpfg.pri
               ;;
             *)
               echo "Error, unknown arch '$2'"
@@ -223,6 +189,25 @@ if ! [ -z "$wantClean" ]; then
   cleanCompile
   exit 0
 fi
+
+find_qmake6() {
+  local candidate
+  for candidate in qmake6 qmake; do
+    qmakebin=$(type -P "$candidate") || continue
+    [[ $qmakebin == /* ]] || qmakebin="$PWD/$qmakebin"
+    qt_version=$("$qmakebin" -query QT_VERSION 2>/dev/null) || continue
+    if [[ $qt_version == 6.* ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if ! find_qmake6; then
+  echo "Qt 6 qmake was not found. Install qmake6 or add your Qt 6 kit to PATH." >&2
+  exit 2
+fi
+echo "Using Qt $qt_version ($qmakebin)"
 
 create_cache
 

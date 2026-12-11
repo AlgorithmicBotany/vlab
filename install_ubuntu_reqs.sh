@@ -1,17 +1,18 @@
 #!/bin/sh
-# installs packages for building on Ubuntu 22.04.5 LTS
+# installs packages for building on Ubuntu 24.04 LTS
 
 set -eu
 
 # required for compiling vlab base components 
 base_pkgs='
-  g++
-  make
+  build-essential
   qt6-base-dev
-  freeglut3-dev
+  libglut-dev
+  libglu1-mesa-dev
   bison
   flex
-  libreadline6-dev
+  xxd
+  libreadline-dev
 '
 
 # required for building the documentation
