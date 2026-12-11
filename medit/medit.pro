@@ -30,21 +30,18 @@ OBJECTIVE_SOURCES +=	cocoabridge.mm
 }
 
 !isEmpty(MAKE_BUNDLE) {
- # QMAKE_INFO_PLIST = Info.plist
 
   LOCALDIR = $$DESTDIR/medit.app/Contents/Resources/English.lproj
   HELPDIR = $$DESTDIR/medit.app/Contents/Resources/Medit.help/Contents/Resources/English.lproj
 
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/medit.app/Contents/
 
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/medit.app/Contents/ &&  mkdir -p $$HELPDIR && cp -rf ../docs/VLABToolsManual.pdf $$HELPDIR  && cp -rf ../docs/Quick_Help/MeditQuickHelp.html $$HELPDIR   && cp -rf ../docs/files/*.* $$HELPDIR
-  doc_info_list.target = doc_info_list
+  QMAKE_INFO_PLIST = Info.plist
+  copyhelp.target = copyhelp
+  copyhelp.commands = mkdir -p $$HELPDIR && cp -rf ../docs/VLABToolsManual.pdf $$HELPDIR  && cp -rf ../docs/Quick_Help/MeditQuickHelp.html $$HELPDIR   && cp -rf ../docs/files/*.* $$HELPDIR
 
-  QMAKE_EXTRA_TARGETS +=  info_list doc_info_list
+  QMAKE_EXTRA_TARGETS += copyhelp
 
-  PRE_TARGETDEPS +=  info_list doc_info_list
+  PRE_TARGETDEPS += copyhelp
 
 }
 

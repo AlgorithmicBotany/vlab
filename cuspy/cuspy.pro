@@ -22,21 +22,20 @@ OBJECTIVE_SOURCES +=	../libs/misc/CocoaBridge.mm
 QT +=  opengl widgets openglwidgets
 
 !isEmpty(MAKE_BUNDLE) {
- # QMAKE_INFO_PLIST = Info.plist
 
   LOCALDIR = $$DESTDIR/cuspy.app/Contents/Resources/English.lproj
   HELPDIR = $$DESTDIR/cuspy.app/Contents/Resources/Cuspy.help/Contents/Resources/English.lproj
 
+  QMAKE_INFO_PLIST = Info.plist
   copyhelp.target = copyhelp
   copyhelp.commands = mkdir -p $$HELPDIR && cp '../docs/Quick_Help/CuspyQuickHelp.html' $$HELPDIR && cp -rf ../docs/files/*.* $$HELPDIR
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/cuspy.app/Contents/
   doc_info_list.target = doc_info_list
+  doc_info_list.depends = copyhelp
   doc_info_list.commands = ( cp doc_Info.plist $$HELPDIR/../../Info.plist && cp -rf ../docs/VLABToolsManual.pdf $$HELPDIR )
 
-  QMAKE_EXTRA_TARGETS += copyhelp info_list doc_info_list
+  QMAKE_EXTRA_TARGETS += copyhelp doc_info_list
 
-  PRE_TARGETDEPS += copyhelp info_list doc_info_list
+  PRE_TARGETDEPS += copyhelp doc_info_list
 }
 
 # the cuspy manual is copied from the 'docs' directory

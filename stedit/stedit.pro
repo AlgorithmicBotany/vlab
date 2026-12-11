@@ -68,18 +68,17 @@ MY_LIBS = misc \
     platform
 include( $${MY_BASE}/common.pri )
 !isEmpty(MAKE_BUNDLE) { 
-    # QMAKE_INFO_PLIST = Info.plist
+
     DEFINES += USE_PLUGINS
     LOCALDIR = $$DESTDIR/stedit.app/Contents/Resources/English.lproj
     HELPDIR = $$DESTDIR/stedit.app/Contents/Resources/stedit.help/Contents/Resources/English.lproj
 
+    QMAKE_INFO_PLIST = Info.plist
     copyhelp.target = copyhelp
     copyhelp.commands = ( mkdir -p $$HELPDIR && cp -Rf '../docs/Quick_Help/SteditBezierQuickHelp.html' $$HELPDIR&& cp -Rf '../docs/Quick_Help/SteditWarpQuickHelp.html' $$HELPDIR && cp -rf ../docs/VLABToolsManual.pdf $$HELPDIR   && cp -rf ../docs/files/*.* $$HELPDIR)
-    info_list.target = info_list
-    info_list.commands = cp Info.plist $$DESTDIR/stedit.app/Contents/
 
-    QMAKE_EXTRA_TARGETS += copyhelp info_list
-    PRE_TARGETDEPS += copyhelp info_list
+    QMAKE_EXTRA_TARGETS += copyhelp
+    PRE_TARGETDEPS += copyhelp
 }
 RESOURCES += resource.qrc ../libs/misc/about.qrc
 macx::LIBS += -framework \

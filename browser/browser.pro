@@ -93,22 +93,20 @@ MY_LIBS = misc \
 
        
 !isEmpty(MAKE_BUNDLE) {
-# QMAKE_INFO_PLIST = Info.plist
+
   DEFINES += USE_PLUGINS
   LOCALDIR = $$DESTDIR/browser.app/Contents/Resources/English.lproj
   HELPDIR =  $$DESTDIR/browser.app/Contents/Resources/Browser.help/Contents/Resources/English.lproj
 
+  QMAKE_INFO_PLIST = Info.plist
   copyhelp.target = copyhelp
   copyhelp.commands = mkdir -p $$HELPDIR && cp -r '../docs/*' $$HELPDIR && cp -r '../docs/Quick_Help/BrowserQuickHelp.html' $$HELPDIR&& cp -rf ../docs/files/*.* $$HELPDIR
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/browser.app/Contents/
 
-  doc_info_list.target = doc_info_list
 #  doc_info_list.commands = ( cp doc_Info.plist $$HELPDIR/../../Info.plist && cp InfoPlist.strings $$LOCALDIR/)
 
-  QMAKE_EXTRA_TARGETS += copyhelp info_list doc_info_list
+  QMAKE_EXTRA_TARGETS += copyhelp
 
-  PRE_TARGETDEPS += copyhelp info_list doc_info_list
+  PRE_TARGETDEPS += copyhelp
 
 } 
 macx:{
