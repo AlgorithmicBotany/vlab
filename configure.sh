@@ -208,6 +208,11 @@ if ! find_qmake6; then
   exit 2
 fi
 echo "Using Qt $qt_version ($qmakebin)"
+case "$platform/$qt_version" in
+  Darwin/6.11.0|Darwin/6.11.1)
+    echo "Warning: Qt $qt_version on macOS can crash editor startup and LPFG OBJ export. Use Qt 6.11.2 or a later 6.11 patch release." >&2
+    ;;
+esac
 
 create_cache
 
