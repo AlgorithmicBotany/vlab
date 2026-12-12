@@ -28,21 +28,20 @@ RESOURCES     = funcedit.qrc ../libs/misc/about.qrc
 QT +=  opengl openglwidgets
 
 !isEmpty(MAKE_BUNDLE) {
- # QMAKE_INFO_PLIST = Info.plist
 
   LOCALDIR = $$DESTDIR/funcedit.app/Contents/Resources/English.lproj
   HELPDIR = $$DESTDIR/funcedit.app/Contents/Resources/FuncEdit.help/Contents/Resources/English.lproj
 
+  QMAKE_INFO_PLIST = Info.plist
   copyhelp.target = copyhelp
   copyhelp.commands = mkdir -p $$HELPDIR && cp -rf ../docs/VLABToolsManual.pdf $$HELPDIR && cp -rf ../docs/Quick_Help/FunceditQuickHelp.html $$HELPDIR && cp -rf ../docs/files/*.html $$HELPDIR && cp -rf ../docs/files/*.pdf $$HELPDIR
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/funcedit.app/Contents/
   doc_info_list.target = doc_info_list
+  doc_info_list.depends = copyhelp
   doc_info_list.commands = cp doc_Info.plist $$HELPDIR/../../Info.plist
 
-  QMAKE_EXTRA_TARGETS += copyhelp info_list doc_info_list
+  QMAKE_EXTRA_TARGETS += copyhelp doc_info_list
 
-  PRE_TARGETDEPS += copyhelp info_list doc_info_list
+  PRE_TARGETDEPS += copyhelp doc_info_list
 }
 
 # the funcedit manual is copied from the 'docs' directory

@@ -58,14 +58,13 @@ include( $${MY_BASE}/common.pri )
 
  LOCALDIR = $$DESTDIR/timeline.app/Contents/Resources/English.lproj
  HELPDIR = $$DESTDIR/timeline.app/Contents/Resources/timeline.help/Contents/Resources/English.lproj
- info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/timeline.app/Contents/
 
+  QMAKE_INFO_PLIST = Info.plist
   copyhelp.target = copyhelp
   copyhelp.commands = ( mkdir -p $$HELPDIR && mkdir -p $$LOCALDIR  && cp -rf ../docs/VLABToolsManual.pdf $$HELPDIR && cp -rf ../docs/Quick_Help/TimelineQuickHelp.html $$HELPDIR  && cp -rf ../docs/files/*.html $$HELPDIR)
- QMAKE_EXTRA_TARGETS += copyhelp info_list
+ QMAKE_EXTRA_TARGETS += copyhelp
 
-  PRE_TARGETDEPS += copyhelp info_list
+  PRE_TARGETDEPS += copyhelp
 
 }
 

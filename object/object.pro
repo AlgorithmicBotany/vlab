@@ -36,19 +36,16 @@ RESOURCES = object.qrc ../libs/misc/about.qrc
 QT += core opengl gui openglwidgets
 
 !isEmpty(MAKE_BUNDLE) {
-# QMAKE_INFO_PLIST = Info.plist
 
   LOCALDIR = $$DESTDIR/object.app/Contents/Resources/English.lproj
   HELPDIR = $$DESTDIR/object.app/Contents/Resources/Object.help/Contents/Resources/English.lproj
 
+  QMAKE_INFO_PLIST = Info.plist
   copyhelp.target = copyhelp
   copyhelp.commands = mkdir -p $$HELPDIR && cp -f ../docs/VLABFramework.pdf $$HELPDIR && cp -rf ../docs/files/*.* $$HELPDIR # && cp -f ../docs/Quick_Help/ObjectQuickHelp.html $$HELPDIR   
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/object.app/Contents/
-  doc_info_list.target = doc_info_list
 
-  QMAKE_EXTRA_TARGETS += copyhelp info_list doc_info_list
+  QMAKE_EXTRA_TARGETS += copyhelp
 
-  PRE_TARGETDEPS += copyhelp info_list doc_info_list
+  PRE_TARGETDEPS += copyhelp
 }
 
