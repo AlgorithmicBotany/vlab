@@ -196,8 +196,8 @@ void Palette::connect() {
                    SLOT(setValue(int)));
 
   QObject::connect(this, SIGNAL(INIT(page *)), colourmap, SLOT(INIT(page *)));
-  QObject::connect(pagerButtonGroup, SIGNAL(buttonClicked(int)), colourmap,
-                   SLOT(PAGE(int)));
+  QObject::connect(pagerButtonGroup, &QButtonGroup::idClicked, colourmap,
+                   &GLColourMap::PAGE);
 
   QObject::connect(this, SIGNAL(SAVE()), colourmap, SLOT(SAVE_ALL()));
 

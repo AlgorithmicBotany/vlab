@@ -106,8 +106,7 @@ class MW : public QMainWindow{
   int loadfile(QString);
   void loadnewfile(QString);
   void parse(int,SavingMode &savingMode,char**);
-  void loadconfiguration(QFile*);
-  void saveconfiguration(QFile*);
+  void loadconfiguration();
   void closeEvent(QCloseEvent*);
   bool askSave(QString message=QString());
 
