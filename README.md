@@ -14,6 +14,16 @@ This should install the command line tools only and not the IDE.
 Then install Qt: https://doc.qt.io/qt-6/gettingstarted.html
 Alternatively, install Qt via Homebrew (https://formulae.brew.sh/formula/qt6) or Macports (https://ports.macports.org/port/qt6/).
 
+On macOS with Qt 6.11, use 6.11.2 or a later patch release in that series.
+Qt 6.11.2 fixes a Cocoa image conversion that can crash editor startup and LPFG OBJ export. [Upstream Qt fix](https://github.com/qt/qtbase/commit/08e464f85597)
+
+Put the same kit first on `PATH` for both building and packaging so that
+`qmake6` and `macdeployqt` use the same Qt libraries. For a standard Qt installation, run
+
+```sh
+export PATH="$HOME/Qt/6.11.2/macos/bin:$PATH"
+```
+
 To compile vlab, go to the source directory and run: 
 ```
 ./configure.sh -A {arm64 | x86 | x86_64} -M {macOS version}
