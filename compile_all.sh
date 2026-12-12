@@ -10,12 +10,12 @@ if ! [ -x ./compile_all.sh ]; then
   exit -1
 fi
 
-if ! [ -x $qmakeosbin ]; then
+if [ ! -r "$config" ]; then
   echo "Error, you must run the configure script before compiling VLab"
   exit -2
 fi
 
-source $config
+source "$config"
 
 MAKEOPTS=""
 
@@ -270,7 +270,7 @@ if ! [ -z "$wantVVeDoc" ]; then
 fi
 
 if ! [ -z "$wantInstall" ]; then
-  installAll
+  installAll || exit 1
 fi
 
 if ! [ -z "$wantStandalone" ]; then

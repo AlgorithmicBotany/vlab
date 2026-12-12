@@ -37,6 +37,7 @@ const int eDefaultSize =
     ;
 
 #ifdef LINUX
+#include <QGuiApplication>
 #include <QScreen>
 #endif
 

@@ -28,10 +28,11 @@ The script will create a vlab-5******.dmg file.
 
 ### Ubuntu
 
-The supported version of Ubuntu is listed in `install_ubuntu_reqs.sh`, though
-other versions may also work. This may require first running: `sudo add-apt-repository universe `
+The Linux build targets Ubuntu 24.04 LTS with the distribution’s Qt 6.4.2 packages.
+Enable the Universe repository if it is disabled, then run these commands from the source directory.
 
 ```
+sudo apt update
 sudo ./install_ubuntu_reqs.sh
 ./configure.sh
 ./compile_all.sh
@@ -56,9 +57,9 @@ sudo ./install_fedora_reqs.sh
 On Windows 10 (build 19041 and higher) or Windows 11, you will need to install WSL 2 and a Linux distribution.
 You can install both at the same time using the Windows Command Prompt (in administator mode):
 ```
-wsl --install
+wsl --install -d Ubuntu-24.04
 ```
-which installs Ubuntu by default. Then, follow the instructions for compiling vlab for Ubuntu. 
+Then follow the Ubuntu build instructions above.
 
 ## Version Numbering
 
