@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>SnapIcon</string>
+	<string>snapicon</string>
 	<key>CFBundleGetInfoString</key>
 	<string>SnapIcon</string>
 	<key>CFBundleIconFile</key>

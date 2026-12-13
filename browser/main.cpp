@@ -109,15 +109,13 @@ int main(int argc, char **argv) {
   signal(SIGCHLD, SIG_IGN);
 
   Vlab::setupVlabEnvironment();
-  // update the bin directory
-
-  Vlab::UpdateBinLog log = Vlab::updateBin();
 
 #ifdef __APPLE__
 
   environment(argc, argv);
 
 #ifdef USE_PLUGINS
+  Vlab::updateBin();
   sysInfo.storePath = xstrdup(getenv("PATH"));
 
   sysInfo.pluginDir = xstrdup(getenv("VLABPLUGIN"));

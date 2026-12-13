@@ -11,7 +11,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleExecutable</key>
-	<string>Funcedit</string>
+	<string>funcedit</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.algorithmicbotany.funcedit</string>
 	<key>NOTE</key>

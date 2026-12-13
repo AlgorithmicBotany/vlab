@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>Medit</string>
+	<string>medit</string>
 	<key>CFBundleGetInfoString</key>
 	<string>Medit</string>
 	<key>CFBundleIconFile</key>

@@ -11,7 +11,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleExecutable</key>
-	<string>Lpfg</string>
+	<string>lpfg</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.algorithmicbotany.lpfg</string>
 	<key>NOTE</key>

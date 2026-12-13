@@ -11,7 +11,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleExecutable</key>
-	<string>Palette</string>
+	<string>palette</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.algorithmicbotany.palette</string>
 	<key>NOTE</key>

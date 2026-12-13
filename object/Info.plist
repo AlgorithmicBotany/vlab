@@ -15,7 +15,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleExecutable</key>
-	<string>Object</string>
+	<string>object</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.algorithmicbotany.object</string>
 	<key>NOTE</key>

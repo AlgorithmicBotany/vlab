@@ -189,8 +189,8 @@ const QString &getVlabRoot() {
   // follow up the directory until the vlab root file marker is found
   QDir dir = QFileInfo(appPath).absoluteDir();
   while (1) {
-    QString f = dir.path() + "/TopLevelMarker";
-    if (QFileInfo(f).exists()) {
+    if (QFileInfo::exists(dir.filePath("Contents/Resources/TopLevelMarker")) ||
+        QFileInfo::exists(dir.filePath("TopLevelMarker"))) {
       cache = dir.path();
       break;
     }
@@ -274,8 +274,16 @@ static const QString scriptString =
     "\n";
 
 UpdateBinLog updateBin() {
+  const QString &root = getVlabRoot();
   UpdateBinLog log;
-  QString vlabroot = getVlabRoot();
+  // Release bundles contain sealed launchers. Refresh only older, editable layouts.
+  if (!QFileInfo::exists(root + "/Contents/Resources/TopLevelMarker"))
+    generateLaunchers(root, log);
+  return log;
+}
+
+bool generateLaunchers(const QString &vlabroot, UpdateBinLog &log) {
+  bool success = true;
   QString contentsDir = vlabroot + "/Contents";
   QString vlabdbin = contentsDir + "/MacOS/dbin";
   // delete everything in dbin
@@ -287,6 +295,7 @@ UpdateBinLog updateBin() {
     std::cerr << "Deleting every symlink in dbin : "
               << f.fileName().toStdString() << std::endl;
     if (!QFile::remove(f.filePath())) {
+      success = false;
       log.push_back("ERROR: failed to remove old binary script " +
                     f.fileName().toStdString());
     }
@@ -332,12 +341,14 @@ UpdateBinLog updateBin() {
     QString src = QString("../../%1").arg(execs[i].c_str());
     QString dst = vlabdbin + "/" + prog;
     if (QFileInfo(dst).exists()) {
+      success = false;
       log.push_back("ERROR: name conflict for :" + prog.toStdString());
       continue;
     }
     QFile script(dst);
     if (!script.open(QIODevice::WriteOnly)) {
       QString errorMsg = script.errorString();
+      success = false;
       log.push_back("ERROR: could not create script for " + prog.toStdString() + " | Reason: " + errorMsg.toStdString());
       continue;
     }
@@ -346,13 +357,18 @@ UpdateBinLog updateBin() {
     // make script executable
     if (!script.setPermissions(script.permissions() | QFile::ExeUser |
                                QFile::ExeGroup | QFile::ExeOther)) {
+      success = false;
       log.push_back("ERROR: failed to make script executable: " +
                     prog.toStdString());
     }
+    out.flush();
+    if (out.status() != QTextStream::Ok || !script.flush()) {
+      success = false;
+      log.push_back("ERROR: could not write launcher for " + prog.toStdString());
+    }
     script.close();
-    log.push_back("INFO: made script for " + prog.toStdString());
   }
-  return log;
+  return success;
 }
 
 } // namespace Vlab
