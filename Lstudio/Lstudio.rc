@@ -1523,45 +1523,6 @@ AAA                     ICON                    "resources/lstudio1.ico"
 
 /////////////////////////////////////////////////////////////////////////////
 //
-// Version
-//
-
-VS_VERSION_INFO VERSIONINFO
- FILEVERSION 4,2,13,1180
- PRODUCTVERSION 4,2,13,1180
- FILEFLAGSMASK 0x3fL
-#ifdef _DEBUG
- FILEFLAGS 0x1L
-#else
- FILEFLAGS 0x0L
-#endif
- FILEOS 0x4L
- FILETYPE 0x1L
- FILESUBTYPE 0x0L
-BEGIN
-    BLOCK "StringFileInfo"
-    BEGIN
-        BLOCK "000004b0"
-        BEGIN
-            VALUE "CompanyName", "UofC"
-            VALUE "FileDescription", "Lstudio"
-            VALUE "FileVersion", "4, 2, 13, 1180"
-            VALUE "InternalName", "Lstudio"
-            VALUE "LegalCopyright", "Copyright © 1998-2016"
-            VALUE "OriginalFilename", "LStudio.exe"
-            VALUE "ProductName", "L-studio"
-            VALUE "ProductVersion", "4, 2, 13, 1180"
-        END
-    END
-    BLOCK "VarFileInfo"
-    BEGIN
-        VALUE "Translation", 0x0, 1200
-    END
-END
-
-
-/////////////////////////////////////////////////////////////////////////////
-//
 // TEXT
 //
 
@@ -1588,7 +1549,8 @@ END
 BEGIN
     "#include <fwresource.inc>\r\n"
     "#include <fwogl\\fwoglresource.inc>\r\n"
-    "#include <browser\\browseres.inc>\0"
+    "#include <browser\\browseres.inc>\r\n"
+    "#include ""version.rc2""\0"
 END
 
 #endif    // APSTUDIO_INVOKED
@@ -2199,6 +2161,7 @@ END
 #include <fwresource.inc>
 #include <fwogl\fwoglresource.inc>
 #include <browser\browseres.inc>
+#include "version.rc2"
 /////////////////////////////////////////////////////////////////////////////
 #endif    // not APSTUDIO_INVOKED
 

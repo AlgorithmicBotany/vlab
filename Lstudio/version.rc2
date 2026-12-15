@@ -1,0 +1,49 @@
+// Windows version resource for L-studio: what Explorer shows under
+// Properties > Details. Included from Lstudio.rc (its TEXTINCLUDE 3
+// block), and kept out of Lstudio.rc itself so that the Visual Studio
+// resource editor does not rewrite the macros below into literals.
+//
+// The numbers come from libs/misc/version_numbers.h, the same place
+// version.exe and the splash image read them from. Do not type version
+// numbers here.
+
+#include "../libs/misc/version_numbers.h"
+
+#define VLAB_RC_STR2(x) #x
+#define VLAB_RC_STR(x) VLAB_RC_STR2(x)
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#pragma code_page(1252)
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION VLAB_VERSION_MAJOR,VLAB_VERSION_MINOR,VLAB_VERSION_MINOR_MINOR,VLAB_BUILD_NUMBER
+ PRODUCTVERSION VLAB_VERSION_MAJOR,VLAB_VERSION_MINOR,VLAB_VERSION_MINOR_MINOR,VLAB_BUILD_NUMBER
+ FILEFLAGSMASK 0x3fL
+#ifdef _DEBUG
+ FILEFLAGS 0x1L
+#else
+ FILEFLAGS 0x0L
+#endif
+ FILEOS 0x4L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "000004b0"
+        BEGIN
+            VALUE "CompanyName", "UofC"
+            VALUE "FileDescription", "Lstudio"
+            VALUE "FileVersion", VLAB_RC_STR(VLAB_VERSION_MAJOR.VLAB_VERSION_MINOR.VLAB_VERSION_MINOR_MINOR.VLAB_BUILD_NUMBER)
+            VALUE "InternalName", "Lstudio"
+            VALUE "LegalCopyright", "Copyright © 1998-2016"
+            VALUE "OriginalFilename", "LStudio.exe"
+            VALUE "ProductName", "L-studio"
+            VALUE "ProductVersion", VLAB_RC_STR(VLAB_VERSION_MAJOR.VLAB_VERSION_MINOR build VLAB_BUILD_NUMBER)
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0, 1200
+    END
+END

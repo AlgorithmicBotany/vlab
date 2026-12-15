@@ -21,6 +21,7 @@
 #define __VLAB_VERSION_H__
 
 #include "version.h"
+#include "version_numbers.h"
 #include <sstream>
 #include <string>
 #ifdef __APPLE__
@@ -34,20 +35,16 @@
 
 namespace vlab {
 
-int version_major() { return 5; }
+int version_major() { return VLAB_VERSION_MAJOR; }
 
-int version_minor() { return 1; }
+int version_minor() { return VLAB_VERSION_MINOR; }
 
-int version_minor_minor() { return 0; }
+int version_minor_minor() { return VLAB_VERSION_MINOR_MINOR; }
 
-int build_number() {
-  return 3616; // this build number is changed manually 
-}
+// The numbers themselves are set in version_numbers.h.
+int build_number() { return VLAB_BUILD_NUMBER; }
 
-std::string build_date_string() {
-  // Date of build is set manually
-  return "May 5th, 2026";
-}
+std::string build_date_string() { return VLAB_BUILD_DATE; }
 
 std::string version_string() {
   std::ostringstream os;
