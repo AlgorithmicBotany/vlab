@@ -6,7 +6,7 @@ bindist-mac:
 
 deployqt:
 	-@echo "Making a bundle with QT embedded"
-	$(SHELL) make-standalone-bundle.sh
+	$(SHELL) vlab-macdeployqt.sh
 
 bindist-linux:
 	-@echo "Making bindist for Linux..."

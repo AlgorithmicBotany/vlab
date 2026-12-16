@@ -58,6 +58,7 @@ bool validate_environment_cerr();
     // updates the binary directory of vlab
     typedef std::vector< std::string> UpdateBinLog;
     UpdateBinLog updateBin();
+    bool generateLaunchers(const QString &vlabroot, UpdateBinLog &log);
     // sets up vlab environment (mostly environment variables)
     void setupVlabEnvironment();
 

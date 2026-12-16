@@ -11,7 +11,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleExecutable</key>
-	<string>Stedit</string>
+	<string>stedit</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.algorithmicbotany.stedit</string>
 	<key>NOTE</key>

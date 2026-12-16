@@ -30,11 +30,15 @@ To compile vlab, go to the source directory and run:
 ./compile_all.sh
 ```
 
-After compiling, to make an application bundle, change to the ./Distribution directory and run:
+To package the macOS build, run this command from the source directory.
+
+```sh
+make -C Distribution deployqt
 ```
-./vlab-macdeployqt.sh
-```
-The script will create a vlab-5******.dmg file.
+
+You can also run `./vlab-macdeployqt.sh` from `Distribution`. Both commands
+use the Qt kit selected by configure, verify the ad-hoc signatures on Browser
+and the helper apps, and create `Distribution/vlab-<version>-<build>-with-qt-native.dmg`.
 
 ### Ubuntu
 

@@ -1,105 +1,79 @@
 #!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source ./macos-apps.sh
+source ../config_cache.sh
+qt_bins=$("$qmakebin" -query QT_HOST_BINS)
 
-vlabversion=$(../.binaries/version.app/Contents/MacOS/version)
-vlabbuild=$(../.binaries/version.app/Contents/MacOS/version -b)
-vlabname="vlab-$vlabversion"
-oldrootdir="$vlabname"
-rootdir="$vlabname-$vlabbuild-with-qt"
+version_tool=../.binaries/version.app/Contents/MacOS/version
+version=$("$version_tool")
+build=$("$version_tool" -b)
+name="vlab-$version-$build-with-qt-native"
+work=$(mktemp -d "$PWD/.vlab-deploy.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+package="$work/$name"
+cp -Rp "vlab-$version" "$package"
+app="$package/browser.app"
+contents="$app/Contents"
+helpers=()
+for name_of_app in "${system_apps[@]}"; do
+  helpers+=("$contents/System/$name_of_app.app")
+done
+for name_of_app in "${plugin_apps[@]}"; do
+  helpers+=("$contents/Plug-ins/$name_of_app.app")
+done
 
-rm -rf $rootdir
-
-cp -r $vlabname $rootdir
-
-# Initialize the base macdeployqt command to gather all the Qt frameworks and helper apps
-cmd="macdeployqt \"$rootdir/browser.app\" -codesign=-"
-
-# Function to add -executable flags to cmd
-add_executables() {
-    local bundles=$1
-    for bundle in $bundles; do
-        # Get the bundle name without the .app extension (e.g., "vlabd")
-        bundle_name=$(basename "$bundle" .app)
-        # Construct path to the internal binary
-        exec_path="$bundle/Contents/MacOS/$bundle_name"
-        
-        # Check if binary exists before adding to avoid macdeployqt errors
-        if [ -f "$exec_path" ]; then
-            cmd="$cmd -executable=\"$exec_path\""
-        else
-            echo "Warning: Binary not found at $exec_path"
-        fi
+# Check spelling even on case-insensitive volumes.
+check_executable() {
+  local bundle=$1 name binary
+  name=${bundle##*/}
+  name=${name%.app}
+  if [[ $(plutil -extract CFBundleExecutable raw -o - "$bundle/Contents/Info.plist") == "$name" ]]; then
+    for binary in "$bundle/Contents/MacOS/"*; do
+      if [[ ${binary##*/} == "$name" && -f "$binary" && -x "$binary" ]]; then
+        return 0
+      fi
     done
+  fi
+  echo "Invalid bundle executable in $bundle (expected $name)" >&2
+  return 1
 }
 
-# list of all helper apps, like object, cpfg, lpfg, etc
-pluginbundles=`find $rootdir/browser.app/Contents/Plug-ins -name '*.app' -type d -depth 1 -print`
-echo bundles in plugins: $pluginbundles
-  
-systembundles=`find $rootdir/browser.app/Contents/System -name '*.app' -type d -depth 1 -print`
-echo bundles in system: $systembundles
-
-# Add bundles from both locations
-add_executables "$pluginbundles"
-add_executables "$systembundles"
-
-# Execute the final macdeplotqt command
-echo "Running: $cmd"
-deploylog="deploy.log"
-eval $cmd > $deploylog 2>&1
-
-# copy extra items to the distributable
-echo "Copying oofs :"
-pwd
-cp -Rp ../oofs $rootdir
-
-echo "Copying Gifts :"
-pwd
-cp -Rp ./Gifts $rootdir
-
-echo "Copying README :"
-pwd
-cp -f README.mac $rootdir/README
-
-# rename the folder and prepare to create DMG
-if [ -d "$rootdir" ]; then
-  echo -n "Renaming root directory: "
-  if rm -Rf "$rootdir-native"; then
-    echo -n '.'
-  else
-    echo "Error, cannot remove directory $rootdir-native"
-    exit -2
+check_executable "$app"
+check_executable "$package/raserver.app"
+args=()
+for helper in "${helpers[@]}"; do
+  check_executable "$helper"
+  exe=${helper##*/}
+  exe=${exe%.app}
+  if [[ ! -x "$contents/MacOS/dbin/$exe" ]]; then
+    echo "Missing launcher for $exe" >&2
+    exit 1
   fi
-  if mv "$rootdir" "$rootdir-native"; then
-    echo "OK"
-  else
-    echo "Error, cannot rename directory $rootdir into $rootdir-native"
-    exit -2
-  fi
+  args+=("-executable=$helper/Contents/MacOS/$exe")
+done
+
+# macdeployqt also reports some deployment errors only in its log.
+if ! "$qt_bins/macdeployqt" "$app" -no-codesign "${args[@]}" > deploy.log 2>&1 ||
+   grep -q '^ERROR:' deploy.log; then
+  cat deploy.log >&2
+  exit 1
 fi
 
-  archname=native
-  echo "Arch : $archname"
-  archrootdir="$rootdir-$archname"
-  # create a dmg file
-  if [ -z "$dont_package" ]; then
-    dmgfname="$vlabname-$vlabbuild-with-qt-$archname.dmg"
-    echo -n "creating DMG $dmgfname..."
-    rm -rf $dmgfname
-    if hdiutil create -fs HFS+ -srcfolder $vlabname-$vlabbuild-with-qt-$archname -volname $vlabname-$vlabbuild-with-qt-$archname $dmgfname; then
-      echo 'OK'
-    else
-      echo 'FAILED'
-      exit 1
-    fi
-    echo `ls -l $dmgfname`
-  fi
+# Install names and rpaths are final. Sign nested code before its enclosing bundle.
+for code in "$contents"/Frameworks/*.framework "$contents"/PlugIns/*/*.dylib "${helpers[@]}" "$package/raserver.app" "$app"; do
+  codesign --force --sign - "$code"
+done
+for bundle in "${helpers[@]}" "$package/raserver.app" "$app"; do
+  codesign --verify --deep --strict "$bundle"
+done
 
-
-
-echo
-echo "==========================================================="
-echo "Bundle done."
-echo "You may want to inspect the log: $deploylog"
-
-
-
+cp -Rp ../oofs Gifts "$package/"
+cp -p README.mac "$package/README"
+if [[ -z ${dont_package:-} ]]; then
+  hdiutil create -fs HFS+ -srcfolder "$package" -volname "$name" "$work/$name.dmg"
+  mv -f "$work/$name.dmg" "$name.dmg"
+fi
+rm -rf "$name"
+mv "$package" "$name"
+echo "Verified $name"

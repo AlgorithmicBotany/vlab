@@ -5,5 +5,5 @@ fi
 if [ -f lpfg.mak ]; then
   make -f lpfg.mak
 else
-  make -f $LPFGRESOURCES/lpfg.mak
+  make -f "$LPFGRESOURCES/lpfg.mak"
 fi
