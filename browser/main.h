@@ -192,6 +192,7 @@ struct SystemInfo {
 extern SystemInfo sysInfo;	// Global Variable used for Glx/Graphics info
 
 void vlab_close( void);
+QString systemToolPath(const QString &name);
 int vlab_open( void);
 
 #ifdef USE_PLUGINS
