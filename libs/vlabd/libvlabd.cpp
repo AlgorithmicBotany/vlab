@@ -57,8 +57,10 @@ VlabD::VlabD(void) {
 //
 int VlabD::init(bool allowStart) {
   _valid = false;
+  daemon_pid = -1;
   std::string last_err_msg;
 
+  pid_t vlabd_pid;
   long vlabd_port;
 
   volatile int n_invoke_tries = 0;
@@ -97,7 +99,6 @@ try_to_connect:
     if (DEBUG)
       fprintf(stderr, "VlabD::init(): trying to read id/port info.\n");
     // try to read the PID and PORT of vlabd
-    pid_t vlabd_pid;
     if (2 == fscanf(fp, "%d,%ld", &vlabd_pid, &vlabd_port)) {
       if (DEBUG)
         fprintf(stderr, "VlabD::init(): id=%ld port=%ld\n", long(vlabd_pid),
@@ -257,6 +258,7 @@ reconnect:
     return -1;
   }
 
+  daemon_pid = vlabd_pid;
   _valid = true;
   return 0;
 }

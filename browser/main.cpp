@@ -58,6 +58,7 @@
 #ifdef __APPLE__
 #include <errno.h>
 #include <sys/sysctl.h>
+#include <libproc.h>
 
 #include "environment.h"
 #ifdef USE_PLUGINS
@@ -468,6 +469,26 @@ int start_newbrowser_dlg() {
   return 0;
 }
 
+QString systemToolPath(const QString &name) {
+  QDir systemDir(qEnvironmentVariable("VLABSYSTEM"));
+#ifdef Q_OS_MACOS
+  return systemDir.absoluteFilePath(name + ".app/Contents/MacOS/" + name);
+#else
+  return systemDir.absoluteFilePath(name);
+#endif
+}
+
+static QString daemonExecutablePath(pid_t pid) {
+#ifdef Q_OS_MACOS
+  char path[PROC_PIDPATHINFO_MAXSIZE];
+  if (proc_pidpath(pid, path, sizeof(path)) > 0)
+    return QFileInfo(QFile::decodeName(path)).canonicalFilePath();
+#elif defined(Q_OS_LINUX)
+  return QFileInfo(QString("/proc/%1/exe").arg(pid)).canonicalFilePath();
+#endif
+  return {};
+}
+
 int vlab_open(void)
 // ---------------------------------------------------------------------------
 // - attempts to start a communication channel with VLABD. If vlabd is not
@@ -502,6 +523,16 @@ int vlab_open(void)
                          .arg(vlab::version_major()).arg(vlab::version_minor()).arg(vlab::build_number())
                          .arg(sysInfo.vlabd->get_vlabd_version_major()).arg(sysInfo.vlabd->get_vlabd_version_minor()).arg(sysInfo.vlabd->get_vlabd_build_number());
       QMessageBox::warning(0, "VLAB Version Mismatch", warn_msg);
+  } else {
+    const QString expected = QFileInfo(systemToolPath("vlabd")).canonicalFilePath();
+    const QString running = daemonExecutablePath(sysInfo.vlabd->daemonPid());
+    if (!expected.isEmpty() && !running.isEmpty() && expected != running) {
+      QMessageBox::warning(nullptr, "VLAB Installation Mismatch",
+                           QString("A daemon from another VLAB installation is running.\n\n"
+                                   "Running daemon: %1\nThis installation: %2\n\n"
+                                   "Object Manager and editors opened here will use this Browser's installation.")
+                               .arg(running, expected));
+    }
   }
 
   // send in the registration string

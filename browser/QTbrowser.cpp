@@ -53,6 +53,7 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QPixmap>
+#include <QProcess>
 #include <QResizeEvent>
 #include <QShortcut>
 #include <QTextStream>
@@ -818,11 +819,6 @@ void QTbrowser::beginFromRootCB() {
  *
  */
 void QTbrowser::getObjectCB() {
-  std::string pwdString = sysInfo.password.toStdString();
-  const char *pwd = pwdString.c_str();
-  std::string loginString = sysInfo.login_name.toStdString();
-  const char *login = loginString.c_str();
-
   if (sysInfo.selNode == NULL) {
     fprintf(stderr, "No object selected\n");
     return;
@@ -836,24 +832,25 @@ void QTbrowser::getObjectCB() {
                         "Error");
     return;
   }
-  if (sysInfo.selNode->isHObj == 0) {
-    // send the request to the vlabd - to invoke an object
-    sysInfo.vlabd->va_send_message(
-        GETOBJECT, "-rootdir %s -p '%s' -posx %d -posy %d %s@%s:%s",
-        sysInfo.oofs_dir, sysInfo.password.isNull() ? "" : pwd,
-        sysInfo.obj_posx, sysInfo.obj_posy, login, sysInfo.host_name,
-        sysInfo.selNode->name);
-  } else if (sysInfo.selNode->isHObj == 1) {
-    // make sure that this node is associate with an object
-    if (sysInfo.selNode->object_name == NULL)
-      return;
-
-    // send the request to the vlabd - to invoke an object
-    sysInfo.vlabd->va_send_message(
-        GETOBJECT, "-rootdir %s -p '%s'  -posx %d -posy %d %s@%s:%s",
-        sysInfo.oofs_dir, sysInfo.password.isNull() ? "" : pwd,
-        sysInfo.obj_posx, sysInfo.obj_posy, login, sysInfo.host_name,
-        sysInfo.selNode->object_name);
+  const char *path = sysInfo.selNode->isHObj ? sysInfo.selNode->object_name
+                                             : sysInfo.selNode->name;
+  if (!path) {
+    sysInfo.connection->Disconnect();
+    return;
+  }
+  const QString location = sysInfo.login_name + "@" + sysInfo.host_name + ":" + path;
+  const QStringList args{"-rootdir", sysInfo.oofs_dir, "-p", sysInfo.password,
+                         "-posx", QString::number(sysInfo.obj_posx),
+                         "-posy", QString::number(sysInfo.obj_posy), location};
+  // Use this Browser's executable and environment even when sharing an older daemon.
+  QProcess object;
+  object.setProgram(systemToolPath("object"));
+  object.setArguments(args);
+  if (!object.startDetached()) {
+    sysInfo.connection->Disconnect();
+    QMessageBox::warning(this, "Cannot open Object Manager",
+                         object.program() + "\n" + object.errorString());
+    return;
   }
   if (sysInfo.obj_posx < 400) {
     sysInfo.obj_posx += 20;
