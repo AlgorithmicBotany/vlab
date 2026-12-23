@@ -23,7 +23,7 @@ static Methods *iCsgMethods = NULL;
 static char csgName[] = "csg";
 
 static int CsgUnionInt(), CsgDifferenceInt(), CsgIntersectInt();
-static void CsgHitlistCopy(), CsgSetBounds();
+static void CsgHitlistCopy();
 
 Csg *CsgCreate(op) int op;
 {
@@ -320,9 +320,7 @@ static void CsgHitlistCopy(from, to) HitList *from, *to;
     to->data[i] = from->data[i];
 }
 
-static void CsgSetBounds(csg, bounds) Csg *csg;
-Float bounds[2][3];
-{
+static void CsgSetBounds(Csg *csg, Float bounds[2][3]) {
   GeomComputeBounds(csg->obj1);
   GeomComputeBounds(csg->obj2);
 
