@@ -31,7 +31,7 @@ typedef struct Csg {
   char my_operator; /* Union, Intersect, or Difference */
   struct Geom *obj1, *obj2;
   int (*intmeth)(); /* Intersection method. */
-  float bounds[2][3];
+  Float bounds[2][3];
 } Csg;
 
 extern char *CsgName();
