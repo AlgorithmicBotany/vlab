@@ -1,6 +1,6 @@
 TARGET   = cpfg
 TEMPLATE = app
-QT +=  opengl printsupport widgets core
+QT +=  core gui opengl printsupport widgets openglwidgets
 CONFIG += qt opengl core
 
 SOURCES  = background.c \
@@ -65,7 +65,7 @@ FORMS +=  SaveAs.ui
 RESOURCES = cpfg.qrc ../libs/misc/about.qrc
 
 MY_BASE  = ..
-MY_LIBS  = image comm misc directoryWatcher
+MY_LIBS  = image comm misc platform directoryWatcher
 include( $${MY_BASE}/common.pri )
 
 
@@ -84,6 +84,9 @@ macx: {
     cpfg_quick_install.path = ../Distribution/vlab-5.1/browser.app/Contents/Plug-ins/
     cpfg_quick_install.files = ../.binaries/cpfg.app
     INSTALLS += cpfg_quick_install
+
+    # supress OpenGL deprecation warning on macOS
+    DEFINES += GL_SILENCE_DEPRECATION
 }
 
 unix:!macx{

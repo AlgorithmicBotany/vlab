@@ -53,13 +53,15 @@
 #include <QMainWindow>
 #include <QMenu>
 #include <QPixmap>
+#include <QProcess>
 #include <QResizeEvent>
 #include <QShortcut>
 #include <QTextStream>
 #include <QTimer>
 #include <QUrl>
-#include <QtGui> // lazy
+#include <QtGui>
 #include <QTextBrowser>
+#include <QPalette>
 
 using namespace Qt;
 
@@ -154,10 +156,10 @@ QTbrowser::QTbrowser(QWidget *parent)
   // Create file menu
   QMenu *fileMenu = new QMenu(this);
   fileMenu->addAction("New browser ...", this, SLOT(newBrowserCB()),
-                      CTRL + Key_N);
+                      Qt::CTRL | Qt::Key_N);
   sysInfo.newShellButtonP = fileMenu;
   sysInfo.newShellButtonID = fileMenu->addAction(
-      "Open shell", this, SLOT(openShellCB()), Qt::CTRL + Qt::Key_S);
+      "Open shell", this, SLOT(openShellCB()), Qt::CTRL | Qt::Key_S);
   sysInfo.fileOpenButtonP = fileMenu;
   sysInfo.fileOpenButtonID =
       fileMenu->addAction("Open file", this, SLOT(fileopenCB()));
@@ -172,10 +174,10 @@ QTbrowser::QTbrowser(QWidget *parent)
   fileMenu->addSeparator();
   sysInfo.importButtonP = fileMenu;
   sysInfo.importButtonID =
-      fileMenu->addAction("Import", this, SLOT(importObject()), CTRL + Key_I);
+      fileMenu->addAction("Import", this, SLOT(importObject()), Qt::CTRL | Qt::Key_I);
   sysInfo.exportButtonP = fileMenu;
   sysInfo.exportButtonID =
-      fileMenu->addAction("Export", this, SLOT(exportObject()), CTRL + Key_E);
+      fileMenu->addAction("Export", this, SLOT(exportObject()), Qt::CTRL | Qt::Key_E);
 
   sysInfo.customizeButtonP = fileMenu;
   sysInfo.customizeButtonID =
@@ -183,7 +185,7 @@ QTbrowser::QTbrowser(QWidget *parent)
   fileMenu->addSeparator();
   //  fileMenu->addAction("Update database", this, SLOT(checkDatabaseCB()));
   //  fileMenu->addSeparator();
-  fileMenu->addAction("Exit", this, SLOT(close()), CTRL + Key_Q);
+  fileMenu->addAction("Exit", this, SLOT(close()), Qt::CTRL | Qt::Key_Q);
 
   // Create view menu
   QMenu *viewMenu = new QMenu(this);
@@ -211,7 +213,7 @@ QTbrowser::QTbrowser(QWidget *parent)
   sysInfo.centreHyperlinkTargetButtonP = viewMenu;
   sysInfo.centreHyperlinkTargetButtonID = viewMenu->addAction(
       "Show hyperlink target", this, SLOT(centreHyperlinkTargetCB()),
-      Qt::CTRL + Qt::Key_P);
+      Qt::CTRL | Qt::Key_P);
   sysInfo.begTreeButtonP = viewMenu;
   sysInfo.begTreeButtonID =
       viewMenu->addAction("Begin tree here", this, SLOT(beginTreeCB()));
@@ -231,28 +233,28 @@ QTbrowser::QTbrowser(QWidget *parent)
   sysInfo.getButtonID = objectMenu->addAction("Get", this, SLOT(getObjectCB()));
   sysInfo.renameButtonP = objectMenu;
   sysInfo.renameButtonID =
-      objectMenu->addAction("Rename", this, SLOT(rename_cb()), CTRL + Key_R);
+      objectMenu->addAction("Rename", this, SLOT(rename_cb()), Qt::CTRL | Qt::Key_R);
   sysInfo.cutButtonP = objectMenu;
   sysInfo.cutButtonID = objectMenu->addAction("Cut", this, SLOT(cut_menu_cb()));
   sysInfo.copyNodeButtonP = objectMenu;
   sysInfo.copyNodeButtonID = objectMenu->addAction(
-      "Copy object", this, SLOT(copy_node_menu_cb()), CTRL + Key_C);
+      "Copy object", this, SLOT(copy_node_menu_cb()), Qt::CTRL | Qt::Key_C);
   sysInfo.hypercopyNodeButtonP = objectMenu;
   sysInfo.hypercopyNodeButtonID = objectMenu->addAction(
-      "Hypercopy object", this, SLOT(hypercopy_node_cb()), CTRL + Key_H);
+      "Hypercopy object", this, SLOT(hypercopy_node_cb()), Qt::CTRL | Qt::Key_H);
   sysInfo.copySubtreeButtonP = objectMenu;
   sysInfo.copySubtreeButtonID = objectMenu->addAction(
-      "Copy subtree", this, SLOT(copy_subtree_menu_cb()), SHIFT + CTRL + Key_C);
+      "Copy subtree", this, SLOT(copy_subtree_menu_cb()), Qt::SHIFT | Qt::CTRL | Qt::Key_C);
   //  sysInfo.hypercopySubtreeButtonP = objectMenu;
   // sysInfo.hypercopySubtreeButtonID =
   //    objectMenu->addAction("Hypercopy subtree", this,
-  //                          SLOT(hypercopy_subtree_cb()), SHIFT + CTRL + Key_H);
+  //                          SLOT(hypercopy_subtree_cb()), Qt::SHIFT | Qt::CTRL | Qt::Key_H);
   sysInfo.pasteButtonP = objectMenu;
   sysInfo.pasteButtonID =
-      objectMenu->addAction("Paste", this, SLOT(paste_menu_cb()), CTRL + Key_V);
+      objectMenu->addAction("Paste", this, SLOT(paste_menu_cb()), Qt::CTRL | Qt::Key_V);
   sysInfo.deleteButtonP = objectMenu;
   sysInfo.deleteButtonID = objectMenu->addAction(
-      "Delete", this, SLOT(delete_menu_cb()), CTRL + Key_K);
+      "Delete", this, SLOT(delete_menu_cb()), Qt::CTRL | Qt::Key_K);
   sysInfo.deleteBetweenButtonP = objectMenu;
   sysInfo.deleteBetweenButtonID = objectMenu->addAction("Delete (keep children)", this, SLOT(remove_object_keep_children_menu_cb()));
   objectMenu->addSeparator();
@@ -267,7 +269,7 @@ QTbrowser::QTbrowser(QWidget *parent)
   // int keyID;
 
   QMenu *searchMenu = new QMenu(this);
-  searchMenu->addAction("Find", this, SLOT(find_menu_cb()), CTRL + Key_F);
+  searchMenu->addAction("Find", this, SLOT(find_menu_cb()), Qt::CTRL | Qt::Key_F);
   QShortcut *keyBind = new QShortcut(QKeySequence(tr("\\")), this);
   connect(keyBind, SIGNAL(activated()), this, SLOT(find_menu_cb()));
 
@@ -817,11 +819,6 @@ void QTbrowser::beginFromRootCB() {
  *
  */
 void QTbrowser::getObjectCB() {
-  std::string pwdString = sysInfo.password.toStdString();
-  const char *pwd = pwdString.c_str();
-  std::string loginString = sysInfo.login_name.toStdString();
-  const char *login = loginString.c_str();
-
   if (sysInfo.selNode == NULL) {
     fprintf(stderr, "No object selected\n");
     return;
@@ -835,24 +832,25 @@ void QTbrowser::getObjectCB() {
                         "Error");
     return;
   }
-  if (sysInfo.selNode->isHObj == 0) {
-    // send the request to the vlabd - to invoke an object
-    sysInfo.vlabd->va_send_message(
-        GETOBJECT, "-rootdir %s -p '%s' -posx %d -posy %d %s@%s:%s",
-        sysInfo.oofs_dir, sysInfo.password == QString::null ? "" : pwd,
-        sysInfo.obj_posx, sysInfo.obj_posy, login, sysInfo.host_name,
-        sysInfo.selNode->name);
-  } else if (sysInfo.selNode->isHObj == 1) {
-    // make sure that this node is associate with an object
-    if (sysInfo.selNode->object_name == NULL)
-      return;
-
-    // send the request to the vlabd - to invoke an object
-    sysInfo.vlabd->va_send_message(
-        GETOBJECT, "-rootdir %s -p '%s'  -posx %d -posy %d %s@%s:%s",
-        sysInfo.oofs_dir, sysInfo.password == QString::null ? "" : pwd,
-        sysInfo.obj_posx, sysInfo.obj_posy, login, sysInfo.host_name,
-        sysInfo.selNode->object_name);
+  const char *path = sysInfo.selNode->isHObj ? sysInfo.selNode->object_name
+                                             : sysInfo.selNode->name;
+  if (!path) {
+    sysInfo.connection->Disconnect();
+    return;
+  }
+  const QString location = sysInfo.login_name + "@" + sysInfo.host_name + ":" + path;
+  const QStringList args{"-rootdir", sysInfo.oofs_dir, "-p", sysInfo.password,
+                         "-posx", QString::number(sysInfo.obj_posx),
+                         "-posy", QString::number(sysInfo.obj_posy), location};
+  // Use this Browser's executable and environment even when sharing an older daemon.
+  QProcess object;
+  object.setProgram(systemToolPath("object"));
+  object.setArguments(args);
+  if (!object.startDetached()) {
+    sysInfo.connection->Disconnect();
+    QMessageBox::warning(this, "Cannot open Object Manager",
+                         object.program() + "\n" + object.errorString());
+    return;
   }
   if (sysInfo.obj_posx < 400) {
     sysInfo.obj_posx += 20;
@@ -1459,36 +1457,26 @@ void QTbrowser::exportObject() {
   // if no node is selected, return
   if (sysInfo.selNode == NULL)
     return;
-  // 1) Open dialog to confirm export parameters
-  Export *window = new Export(this, sysInfo.selNode,
-                              QString(sysInfo.selNode->baseName), exportPath);
-  QString savePath;
-  // window->setTab(2);
-  window->setAttribute(Qt::WA_DeleteOnClose,
-                       false); // make sure we can get our information after the
-                               // dialog is finished interacting with the user
-
+  // Open dialog to confirm export parameters
+  Export window(this, sysInfo.selNode, QString(sysInfo.selNode->baseName), QString(QDir::homePath()));
   BrowserSettings bset; // let's get some browser-wide settings!!
-  window->setRecursive(bset.recentExportRecursive());
-  window->setFormat(bset.recentExportFormat()); // mac or windows?
-  // we don't want to keep the same path ...
-  //    window->setPaths(bset.recentExportPath());
-  window->setType(bset.recentExportType()); // archive type?
-  int result = window->exec();
+  window.setRecursive(bset.recentExportRecursive());
+  window.setFormat(bset.recentExportFormat()); // mac or windows?
+  window.setType(bset.recentExportType()); // archive type?
+  int result = window.exec();
   if (result == QDialog::Accepted) { // only proceed if the user did not press
                                      // cancel, obviously
-    exportPath = window->getPath();
-    exportArchiveType = window->getType();
+    window.writeSettings();
+    exportPath = window.getPath();
+    exportArchiveType = window.getType();
     bset.setRecentExportFormat(
-        window->getFormat()); // cache the last settings for the next use
-    bset.setRecentExportRecursive(window->getRecursive());
-    bset.setRecentExportType(window->getType());
+        window.getFormat()); // cache the last settings for the next use
+    bset.setRecentExportRecursive(window.getRecursive());
+    bset.setRecentExportType(window.getType());
   } else {
     return;
   }
-  // 2->5) are handled within the window
-  window->setAttribute(Qt::WA_DeleteOnClose, true);
-  window->close();
+  window.close();
 }
 
 /******************************************************************************
@@ -1509,22 +1497,19 @@ void QTbrowser::importObject() {
     return;
 
   // ImportExport* window = new ImportExport(this);
-  Import *window = new Import(this, QString(sysInfo.selNode->name));
-  window->setAttribute(Qt::WA_DeleteOnClose,
-                       false); // make sure we can get our information after the
-                               // dialog is finished interacting with the user
+  Import window(this, QString(sysInfo.selNode->name), QString(QDir::homePath()));
   BrowserSettings bset;        // let's get some browser-wide settings!!
-  window->setFormat(bset.recentExportFormat());
-  window->setType(bset.recentExportType());
-  int result = window->exec();
+  window.setFormat(bset.recentExportFormat());
+  window.setType(bset.recentExportType());
+  int result = window.exec();
   if (result == QDialog::Accepted) { // only proceed if the user did not press
                                      // cancel, obviously
+    window.writeSettings();
     bset.setRecentExportFormat(
-        window->getFormat()); // cache the last settings for the next use
-    bset.setRecentExportType(window->getType());
+        window.getFormat()); // cache the last settings for the next use
+    bset.setRecentExportType(window.getType());
   }
-  window->setAttribute(Qt::WA_DeleteOnClose, true);
-  window->close();
+  window.close();
   char message[4096];
   QByteArray userNameData = sysInfo.login_name.toLatin1();
   const char *userNameChar = userNameData.constData();
@@ -1665,8 +1650,6 @@ void QTbrowser::paste_cb() {
 
     // prepare a full path of the source object
     char src_path[4096];
-    fprintf(stderr, "sysInfo.paste_info->prefix: %s\n",
-            sysInfo.paste_info->prefix);
     strcpy(src_path, sysInfo.paste_info->prefix);
 
     char *ptr = sysInfo.paste_info->node_path;
@@ -1895,17 +1878,21 @@ void QTbrowser::delete_cb() {
     return;
   }
 
-  // ask user to confirm
-  std::string msg = "<qt>Do you really want to delete this object?<br>"
-                    "<font color=darkblue><center>";
-  if (sysInfo.selNode->isHObj)
-    msg += sysInfo.selNode->screenName;
-  else
-    msg += sysInfo.selNode->baseName;
-  msg += "</font></center>";
-  if (sysInfo.selNode->expandable)
-    msg += "<br><font color=darkred>It has extensions.</font>";
-  if (!vlabxutils::askYesNo(this, msg, "Please confirm")) {
+  const QPalette dialogPalette = QApplication::palette("QMessageBox");
+  const bool isLightTheme = dialogPalette.windowText().color().lightness() <
+                            dialogPalette.window().color().lightness();
+  const char *name = sysInfo.selNode->isHObj ? sysInfo.selNode->screenName
+                                            : sysInfo.selNode->baseName;
+  QString msg = QStringLiteral("<qt>Do you really want to delete this object?"
+                               "<center><font color=\"%1\">%2</font></center>")
+                    .arg(isLightTheme ? "#00008b" : "#a8dadc",
+                         QString::fromUtf8(name).toHtmlEscaped());
+  if (sysInfo.selNode->expandable) {
+    msg += QStringLiteral("<br><font color=\"%1\">It has extensions.</font>")
+               .arg(isLightTheme ? "#8b0000" : "#ff9ca4");
+  }
+  msg += "</qt>";
+  if (!vlabxutils::askYesNo(this, msg.toStdString(), "Please confirm")) {
     return;
   }
 
@@ -2251,7 +2238,7 @@ const BrowserSettings &QTbrowser::browserSettings() {
 void QTbrowser::applySettings(const BrowserSettings &bset) {
   // get info about the font
   QFontMetrics fm(bset.get(BrowserSettings::TextFont).value<QFont>());
-  sysInfo.fontWidth = fm.width("W");
+  sysInfo.fontWidth = fm.horizontalAdvance("W");
   sysInfo.fontHeight = fm.height();
 
   build_set_compacting(bset.get(BrowserSettings::Compacting).toBool());
@@ -2383,7 +2370,7 @@ void QTbrowser::idleIconLoader()
   // allow idle icon loader to be installed again
   _idleIconLoaderInstalled = false;
 
-  QTime t;
+  QElapsedTimer t;
   t.restart();
 
   // get the current view

@@ -25,6 +25,7 @@
 #include <QPushButton>
 #include <QDialogButtonBox>
 #include <QTextStream>
+#include <QTimer>
 
 #ifdef __APPLE__
 #include "cocoabridge.h"
@@ -49,10 +50,13 @@ TextureWindow::TextureWindow(string textureName, SavingMode savingMode) {
           this, SLOT(menuize(const QPoint &)));
 
   textureDir = QString(textureName.c_str());
+  // Moved the preload() call to initializeGL() because there is no guarantee 
+  // the OpenGL context is initialized here.
   if (!textureName.empty())
-    textureEditor->preload(textureName);
+    textureEditor->preloadFilename(textureName);
 
-  readConfig();
+  //readConfig();
+  QTimer::singleShot(0, this, &TextureWindow::readConfig);
 
   // Set up the menus
   menuBar = new QMenuBar();

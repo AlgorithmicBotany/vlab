@@ -34,7 +34,7 @@ SelectRangeDialog::SelectRangeDialog(QWidget *parent, const char *,
     : QWidget(parent, f) {
 
   QGridLayout *lay = new QGridLayout(this);
-  lay->setMargin(3);
+  lay->setContentsMargins(3,3,3,3);
   begin = new QSpinBox(this);
   begin->setMinimum(0);
   begin->setMaximum(255);
@@ -110,7 +110,7 @@ ImageDialog::ImageDialog(QWidget *parent, const char*, Qt::WindowFlags f)
     : QWidget(parent, f) {
 
   QGridLayout *G = new QGridLayout(this);
-  G->setMargin(3);
+  G->setContentsMargins(3,3,3,3);
 
   QLabel *l1 = new QLabel("Render Speed", this);
   l1->setAlignment(AlignRight);
@@ -154,8 +154,8 @@ ImageDialog::ImageDialog(QWidget *parent, const char*, Qt::WindowFlags f)
   QObject::connect(slide, SIGNAL(valueChanged(int)), this,
                    SLOT(editQuality(int)));
   QObject::connect(butt, SIGNAL(clicked()), this, SLOT(close()));
-  QObject::connect(bgButtonGroup, SIGNAL(buttonClicked(int)), this,
-                   SLOT(setAdjust(int)));
+  QObject::connect(bgButtonGroup, &QButtonGroup::idClicked, this,
+                   &ImageDialog::setAdjust);
   QObject::connect(savebutt, SIGNAL(clicked()), this, SLOT(save()));
 }
 
@@ -168,15 +168,9 @@ void ImageDialog::getImageQuality(int Q, bool r, bool p) {
 
 void ImageDialog::save() { emit saveconfig(); }
 
-void ImageDialog::setAdjust(int A) {
-  switch (A) {
-  case 0:
-    emit adjustResize(rs->isChecked());
-    break;
-  case 1:
-    emit adjustPageSize(pc->isChecked());
-    break;
-  }
+void ImageDialog::setAdjust(int id) {
+  emit adjustResize(id == 0);
+  emit adjustPageSize(id == 1);
 }
 
 void ImageDialog::editQuality(int Q) { emit setSmoothness(Q); }

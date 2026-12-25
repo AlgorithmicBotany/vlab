@@ -25,7 +25,7 @@ HEADERS  = viewLnx.h SaveAs.h  glwidget.h
 
 FORMS +=  SaveAs.ui 
 
-QT += opengl printsupport widgets core
+QT += opengl printsupport widgets core openglwidgets
 
 DEFINES  = LINUX DEBUG=0 GL_GLEXT_PROTOTYPES
 TARGET   = lpfg
@@ -48,6 +48,9 @@ macx: {
     lpfg_quick_install.path = ../Distribution/vlab-5.1/browser.app/Contents/Plug-ins/
     lpfg_quick_install.files = ../.binaries/lpfg.app
     INSTALLS += lpfg_quick_install
+
+    # supress OpenGL deprecation warning on macOS
+    DEFINES += GL_SILENCE_DEPRECATION
 }
 else {
     linux-g++|linux-g++-64|linux {
@@ -74,16 +77,15 @@ else {
 
 # Add copying of resources for mac
 !isEmpty(MAKE_BUNDLE) {
-#  QMAKE_INFO_PLIST = Info.plist
 
   LOCALDIR = $$DESTDIR/lpfg.app/Contents/Resources/English.lproj
   HELPDIR = $$DESTDIR/lpfg.app/Contents/Resources/LPFG.help/Contents/Resources/English.lproj
 
+  QMAKE_INFO_PLIST = Info.plist
   copyhelp.target = copyhelp
   copyhelp.commands = mkdir -p $$HELPDIR && cp -f ../docs/LPFGManual.pdf $$HELPDIR && cp -f ../docs/Quick_Help/LPFGQuickHelp.html $$HELPDIR && cp -rf ../docs/files/*.* $$HELPDIR
-  info_list.target = info_list
-  info_list.commands = cp Info.plist $$DESTDIR/lpfg.app/Contents/
   doc_info_list.target = doc_info_list
+  doc_info_list.depends = copyhelp
   doc_info_list.commands = cp doc_Info.plist $$HELPDIR/../../Info.plist
 
 #  l2cscripts.target = l2cscripts
@@ -93,12 +95,12 @@ else {
   l2cscripts.commands = $$DESTDIR/l2c.app/Contents/MacOS/l2c include/stdmods.h StdModulesStruct.h -ModulesOnly
 
 
-  QMAKE_EXTRA_TARGETS += copyhelp info_list doc_info_list l2cscripts
+  QMAKE_EXTRA_TARGETS += copyhelp doc_info_list l2cscripts
 
 
   #PRE_TARGETDEPS += copyhelp info_list doc_info_list l2cscripts
   # modif from PBdR
-  PRE_TARGETDEPS += copyhelp info_list doc_info_list StdModulesStruct.h
+  PRE_TARGETDEPS += copyhelp doc_info_list StdModulesStruct.h
 
   # For some reason, optimisation for size crashes, but not optim for speed!
   QMAKE_CXXFLAGS_RELEASE -= -Os

@@ -29,13 +29,17 @@ void RubberBand::paintEvent(QPaintEvent *) {
   pm.fill(rubberBandBackGround);
 
   p.begin(&pm);
+  QPen pen(Qt::black);
 
-  QPen pen(rubberBandColor);
-  pen.setWidth(rubberBandBorderSize);
-  pen.setJoinStyle(Qt::MiterJoin);
-  p.setPen(pen);
-  p.drawRect(rubberBandBorderSize / 2, rubberBandBorderSize / 2,
-             width - rubberBandBorderSize, height - rubberBandBorderSize);
+  // Do not draw the rubberband border if its size is zero
+  if (rubberBandBorderSize > 0) {
+    pen.setColor(rubberBandColor);
+    pen.setWidth(rubberBandBorderSize);
+    pen.setJoinStyle(Qt::MiterJoin);
+    p.setPen(pen);
+    p.drawRect(rubberBandBorderSize / 2, rubberBandBorderSize / 2,
+               width - rubberBandBorderSize, height - rubberBandBorderSize);
+  }
 
   pen.setColor(Qt::black);
   pen.setWidth(1);
@@ -47,7 +51,7 @@ void RubberBand::paintEvent(QPaintEvent *) {
                        .arg(parentWidget()->size().height()-2*rubberBandBorderSize);
     QFont font("Arial", 8);
     QFontMetrics fm(font);
-    int pixelsWide = fm.width(text);
+    int pixelsWide = fm.horizontalAdvance(text);
     int pixelsHigh = fm.height();
     QPoint textPos(parentWidget()->size().width() - pixelsWide -
                        rubberBandBorderSize,
@@ -414,14 +418,18 @@ void RubberBand::mouseMoveEvent(QMouseEvent *) {
   }
   width = r.width();
   height = r.height();
-  resize(width, height);
+  parentWidget()->setFixedSize(width, height);
   parentWidget()->setGeometry(r);
 
   return;
 }
 
 // Mouse release handler
-void RubberBand::resizeEvent(QResizeEvent *) {
+void RubberBand::resizeEvent(QResizeEvent *ev) {
+  if (ev) {
+    width = ev->size().width();
+    height = ev->size().height();
+  }
   setCursor(Qt::PointingHandCursor);
 }
 // Mouse release handler
@@ -441,8 +449,7 @@ void RubberBand::setToAspectSize() {
 
   width = best;
   height = best;
-  resize(width, height);
-  parentWidget()->resize(width, height);
+  parentWidget()->setFixedSize(width, height);
 }
 
 
@@ -453,7 +460,7 @@ void RubberBand::setToActualSize() {
   width = ACTUAL_W + 2 * rubberBandBorderSize;
   height = ACTUAL_H + 2 * rubberBandBorderSize;
   resize(width, height);
-  parentWidget()->resize(width, height);
+  parentWidget()->setFixedSize(width, height);
 }
 
 void RubberBand::setToDoubleSize() {
@@ -463,7 +470,7 @@ void RubberBand::setToDoubleSize() {
   width = ACTUAL_W * 2 + 2 * rubberBandBorderSize;
   height = ACTUAL_H * 2 + 2 * rubberBandBorderSize;
   resize(width, height);
-  parentWidget()->resize(width, height);
+  parentWidget()->setFixedSize(width, height);
 }
 
 void RubberBand::setToQuadrupleSize() {
@@ -473,7 +480,7 @@ void RubberBand::setToQuadrupleSize() {
   width = ACTUAL_W * 4 + 2 * rubberBandBorderSize;
   height = ACTUAL_H * 4 + 2 * rubberBandBorderSize;
   resize(width, height);
-  parentWidget()->resize(width, height);
+  parentWidget()->setFixedSize(width, height);
 }
 
 void RubberBand::changeColor() {

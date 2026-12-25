@@ -43,8 +43,6 @@
  *  Mid down: start drag and drop
  *  Right down: hide/show icon
  */
-static int nb_of_objectDiagonals = 0;
-
 void selectNodeNameCB(BUTTON_DATA_PTR cbs, BUTTON_ACTION action) {
   NODE *node;
 
@@ -128,16 +126,11 @@ void selectNodeNameCB(BUTTON_DATA_PTR cbs, BUTTON_ACTION action) {
  *  box beside the textural name
  *
  *  Left down: select node
- *  Left double click: invoke object manager for vlabd
+ *  Left double click: open Object Manager
  *  Mid down: drag and drop
  *  Right click: show/hide icon
  */
 void selectNodeBoxCB(BUTTON_DATA_PTR cbs, BUTTON_ACTION action) {
-
-  std::string pwdString = sysInfo.password.toStdString();
-  const char *pwd = pwdString.c_str();
-  std::string loginString = sysInfo.login_name.toStdString();
-  const char *login = loginString.c_str();
 
   NODE *node;
   char *str = NULL;
@@ -176,50 +169,15 @@ void selectNodeBoxCB(BUTTON_DATA_PTR cbs, BUTTON_ACTION action) {
     }
     xfree(str);
 
-    // prepare the full name of the object + password
-    if (sysInfo.selNode->isHObj == 0) {
-      if (sysInfo.connection->reconnect())
-        return;
-
-      sysInfo.vlabd->va_send_message(
-          GETOBJECT, "-rootdir %s -p '%s' -posx %d -posy %d %s@%s:%s",
-          sysInfo.oofs_dir, sysInfo.password == QString::null ? "" : pwd,
-          sysInfo.obj_posx, sysInfo.obj_posy, login, sysInfo.host_name,
-          sysInfo.selNode->name);
-      sysInfo.connection->Disconnect();
-
-    } else {
-      // refresh the associated object
+    if (node->isHObj) {
       std::string path = RA::lookupUUID(sysInfo.connection, sysInfo.oofs_dir_rp,
                                         node->node_info.uuid());
-      if (path == "*")
-        node->object_name = 0; // lookup failed
-      else
-        node->object_name = xstrdup(path.c_str());
-
-      // make sure that this node is associate with an object
-      if (sysInfo.selNode->object_name == NULL)
+      xfree(node->object_name);
+      node->object_name = path == "*" ? nullptr : xstrdup(path.c_str());
+      if (!node->object_name)
         return;
-
-      // send the request to the vlabd - to invoke an object
-      if (sysInfo.connection->reconnect())
-        return;
-
-      sysInfo.vlabd->va_send_message(
-          GETOBJECT, "-rootdir %s -p '%s' -posx %d -posy %d %s@%s:%s",
-          sysInfo.oofs_dir, sysInfo.password == QString::null ? "" : pwd,
-          sysInfo.obj_posx, sysInfo.obj_posy, login, sysInfo.host_name,
-          sysInfo.selNode->object_name);
-      sysInfo.connection->Disconnect();
     }
-    if (sysInfo.obj_posx < 400) {
-      sysInfo.obj_posx += 20;
-      sysInfo.obj_posy += 20;
-    } else {
-      nb_of_objectDiagonals++;
-      sysInfo.obj_posx = 20;
-      sysInfo.obj_posy = nb_of_objectDiagonals * 20;
-    }
+    sysInfo.mainForm->getObjectCB();
     break;
   case B2DOWN:
     sysInfo.selNode = node;

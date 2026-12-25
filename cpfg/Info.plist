@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>Cpfg</string>
+	<string>cpfg</string>
 	<key>CFBundleGetInfoString</key>
 	<string>CPFG Interpreter</string>
 	<key>CFBundleIconFile</key>

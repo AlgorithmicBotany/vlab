@@ -36,12 +36,15 @@
 #include "generate.h"
 #include "SaveAs.h"
 #include "utils.h"
-#include <QGLFormat>
-#include <QPrinter>
-#include <QPainter>
 #include <directorywatcher.h>
 
-#include <qgl.h>
+#include <QtOpenGL>
+//#include <QGLFormat>
+#include <QOpenGLShaderProgram>
+#include <QPrinter>
+#include <QPageLayout>
+#include <QPageSize>
+#include <QPainter>
 #include <QApplication>
 #include <QFileDialog>
 #include <QInputDialog>
@@ -124,20 +127,21 @@ glcanvas::glcanvas(QWidget *parent)
   format.setAlphaBufferSize(8);
   setFormat(format);
   _backGroundIsTransparent = false;
+/*
 #ifdef __APPLE__
   char str[256];
   size_t size = sizeof(str);
   sysctlbyname("kern.osrelease", str, &size, NULL, 0);
   int version, x1, x2;
   sscanf(str, "%d.%d.%d", &version, &x1, &x2);
-  /*if (version > 12) {
+  if (version > 12) {
     // fix Mac OS X 10.9 (mavericks) font issue
     // https://bugreports.qt-project.org/browse/QTBUG-32789
     QFont::insertSubstitution(".Helvetica Neue DeskInterface", "Lucida Grande");
     QFont::insertSubstitution(".Lucida Grande UI", "Lucida Grande");
-  }*/
+  }
 #endif
-
+*/
   rot = scl = pan = roll = false;
   hadFocus = 2;
   initialized = first_run = false;
@@ -589,7 +593,7 @@ void glcanvas::Repaint() {
 
     // MC - Oct. 2015 - support for shadow mapping using shaders from GLSL 1.2
     // check if shaders and framebuffers are supported
-    if (!QGLShaderProgram::hasOpenGLShaderPrograms() ||
+    if (!QOpenGLShaderProgram::hasOpenGLShaderPrograms() ||
         !hasOpenGLFeature(QOpenGLFunctions::Framebuffers)) {
       Utils::Warning("Warning! the 'render mode: shadows' view option will not work.\n");
       Utils::Warning("OpenGL Shading Language or Framebuffers are not supported ");
@@ -712,7 +716,7 @@ void glcanvas::mousePressEvent(QMouseEvent *mouse) {
   int pos_x = mouse->pos().x();
   int pos_y = mouse->pos().y();
   // bring up popup menus
-  if (RightButton == mouse->button()) {
+  if (Qt::RightButton == mouse->button()) {
     mevent = true;
 
     // display the main popup menu wherever the mouse
@@ -730,7 +734,7 @@ void glcanvas::mousePressEvent(QMouseEvent *mouse) {
   }
 
   // scale the image
-  else if ((MidButton == mouse->button()) || ((LeftButton == mouse->button() && (_keyPressed == Qt::Key_Z))))
+  else if ((Qt::MiddleButton == mouse->button()) || ((Qt::LeftButton == mouse->button() && (_keyPressed == Qt::Key_Z))))
       
  {
    //roll 
@@ -748,7 +752,7 @@ void glcanvas::mousePressEvent(QMouseEvent *mouse) {
   }
 
   // rotate the image
-  else if (LeftButton == mouse->button()) {
+  else if (Qt::LeftButton == mouse->button()) {
     if ((Qt::ShiftModifier & mouse->modifiers()) &&
         (Qt::ControlModifier & mouse->modifiers())) {
       // InsertX //
@@ -1891,10 +1895,7 @@ QImage glcanvas::grabFrameBuffer(bool withAlpha) {
   int w = width() * retinaScale;
   int h = height() * retinaScale;
  
-  //if (true) {
-    res = qt_gl_read_framebuffer(QSize(w, h), format().hasAlpha(), withAlpha);
-  //} else {
-  //}
+  res = qt_gl_read_framebuffer(QSize(w, h), format().hasAlpha(), withAlpha);
 
   // not sure if this is "the" way to handle Retina displays
   // but here we scale the image's DPI so the image appears
@@ -2248,10 +2249,12 @@ void glcanvas::SavePDF() {
     printer.setOutputFormat(QPrinter::NativeFormat);
     printer.setColorMode(QPrinter::Color);
     printer.setOutputFileName(QString::fromStdString(_filename + ".pdf"));
-    printer.setPaperSize(QSizeF(image.size()), QPrinter::DevicePixel);
-    printer.setPageMargins(0, 0, 0, 0, QPrinter::Millimeter);
+    QSizeF pageSize(image.size());
+    pageSize = pageSize * 72.0 / printer.resolution();
+    printer.setPageSize(QPageSize(pageSize, QPageSize::Point));
+    printer.setPageMargins(QMarginsF(0, 0, 0, 0));
     printer.setFullPage(true);
-    printer.setOrientation(QPrinter::Portrait);
+    printer.setPageOrientation(QPageLayout::Portrait);
 
     QPainter painter(&printer);
     painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing |
@@ -2831,32 +2834,30 @@ void glcanvas::MakeEnoughRoom(unsigned long len) {
 }
 
 void glcanvas::saveAs() {
-  SaveAs *window = new SaveAs(this, QString::fromStdString(_imageBaseName),
-                              QString::fromStdString(_pathToSave),
-                              QString(QDir::currentPath()), _numberingImageName,
-                              _id, _outputFormat, _pix_format);
+  SaveAs window (this, QString::fromStdString(_imageBaseName),
+                 QString::fromStdString(_pathToSave),
+                 QString(QDir::currentPath()), _numberingImageName,
+                 _id, _outputFormat, _pix_format);
   QString savePath;
-  window->setAttribute(Qt::WA_DeleteOnClose, false);
-  window->setAlphaChannel(_alphaChannel);
-  int result = window->exec();
-  window->setAttribute(Qt::WA_DeleteOnClose, true);
-  window->close();
-
+  window.setAlphaChannel(_alphaChannel);
+  int result = window.exec();
   if (result) {
-    _id = window->getId();
-    _outputFormat = window->getFormat();
-    _pathToSave = window->getPath().toStdString();
-    int imageType = window->getImageType();
+    window.writeSettings();
+    _id = window.getId();
+    _outputFormat = window.getFormat();
+    _pathToSave = window.getPath().toStdString();
+    int imageType = window.getImageType();
 
-    _imageBaseName = window->getImageBaseName().toStdString();
-    _numberingImageName = window->getNumbering();
-    _alphaChannel = window->getAlphaChannel();
+    _imageBaseName = window.getImageBaseName().toStdString();
+    _numberingImageName = window.getNumbering();
+    _alphaChannel = window.getAlphaChannel();
     _pix_format = imageType;
     if (_alphaChannel) {
       _backGroundIsTransparent = true;
     }
     save();
   }
+  window.close();
 }
 
 std::string glcanvas::getExtension() {
@@ -3055,7 +3056,7 @@ void glcanvas::renderText(double x, double y, double z, const QString &str,
   int fontSize = font.pointSize();
 
   QFontMetrics metrics(font);
-  int text_width = metrics.width(QString(str)) + 10;
+  int text_width = metrics.horizontalAdvance(QString(str)) + 10;
   int text_height = fontSize;// + 5;
   QPixmap textimg(text_width, fontSize + fontSize / 3 + 1);//text_height);
   textimg.fill(Qt::transparent);
@@ -3075,9 +3076,7 @@ void glcanvas::renderText(double x, double y, double z, const QString &str,
         QColor((int)(255 * mat->emissive[0]), (int)(255 * mat->emissive[1]),
                (int)(255 * mat->emissive[2]));
   }
-  painter.setRenderHints(QPainter::HighQualityAntialiasing |
-                         QPainter::TextAntialiasing |
-                         QPainter::NonCosmeticDefaultPen);
+  painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
 
   painter.setBrush(color);
   painter.setPen(color);

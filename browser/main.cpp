@@ -48,6 +48,7 @@
 #include "utilities.h"
 #include "xstring.h"
 #include "xutils.h"
+#include "version.h"
 
 #include <QtPlugin>
 
@@ -57,6 +58,7 @@
 #ifdef __APPLE__
 #include <errno.h>
 #include <sys/sysctl.h>
+#include <libproc.h>
 
 #include "environment.h"
 #ifdef USE_PLUGINS
@@ -108,15 +110,13 @@ int main(int argc, char **argv) {
   signal(SIGCHLD, SIG_IGN);
 
   Vlab::setupVlabEnvironment();
-  // update the bin directory
-
-  Vlab::UpdateBinLog log = Vlab::updateBin();
 
 #ifdef __APPLE__
 
   environment(argc, argv);
 
 #ifdef USE_PLUGINS
+  Vlab::updateBin();
   sysInfo.storePath = xstrdup(getenv("PATH"));
 
   sysInfo.pluginDir = xstrdup(getenv("VLABPLUGIN"));
@@ -469,6 +469,26 @@ int start_newbrowser_dlg() {
   return 0;
 }
 
+QString systemToolPath(const QString &name) {
+  QDir systemDir(qEnvironmentVariable("VLABSYSTEM"));
+#ifdef Q_OS_MACOS
+  return systemDir.absoluteFilePath(name + ".app/Contents/MacOS/" + name);
+#else
+  return systemDir.absoluteFilePath(name);
+#endif
+}
+
+static QString daemonExecutablePath(pid_t pid) {
+#ifdef Q_OS_MACOS
+  char path[PROC_PIDPATHINFO_MAXSIZE];
+  if (proc_pidpath(pid, path, sizeof(path)) > 0)
+    return QFileInfo(QFile::decodeName(path)).canonicalFilePath();
+#elif defined(Q_OS_LINUX)
+  return QFileInfo(QString("/proc/%1/exe").arg(pid)).canonicalFilePath();
+#endif
+  return {};
+}
+
 int vlab_open(void)
 // ---------------------------------------------------------------------------
 // - attempts to start a communication channel with VLABD. If vlabd is not
@@ -489,6 +509,31 @@ int vlab_open(void)
   }
   if (DEBUG)
     fprintf(stderr, "browser: connected to vlabd.\n");
+
+  if (sysInfo.vlabd->get_vlabd_version_major() != vlab::version_major() ||
+      sysInfo.vlabd->get_vlabd_version_minor() != vlab::version_minor() ||
+      sysInfo.vlabd->get_vlabd_build_number() != vlab::build_number()) {
+      QString warn_msg = QString("You have connected to a vlab daemon (vlabd) from a different version of the Virtual Laboratory.\n\n"
+                                 "Browser version: %1.%2 build %3\n"
+                                 "Daemon version: %4.%5 build %6\n\n"
+                                 "This can happen if you start a new browser while an old vlabd process is still running. "
+                                 "You may experience instability or missing features. "
+                                 "It is recommended to close all VLAB applications and restart. "
+                                 "You may need to kill the old vlabd process manually.")
+                         .arg(vlab::version_major()).arg(vlab::version_minor()).arg(vlab::build_number())
+                         .arg(sysInfo.vlabd->get_vlabd_version_major()).arg(sysInfo.vlabd->get_vlabd_version_minor()).arg(sysInfo.vlabd->get_vlabd_build_number());
+      QMessageBox::warning(0, "VLAB Version Mismatch", warn_msg);
+  } else {
+    const QString expected = QFileInfo(systemToolPath("vlabd")).canonicalFilePath();
+    const QString running = daemonExecutablePath(sysInfo.vlabd->daemonPid());
+    if (!expected.isEmpty() && !running.isEmpty() && expected != running) {
+      QMessageBox::warning(nullptr, "VLAB Installation Mismatch",
+                           QString("A daemon from another VLAB installation is running.\n\n"
+                                   "Running daemon: %1\nThis installation: %2\n\n"
+                                   "Object Manager and editors opened here will use this Browser's installation.")
+                               .arg(running, expected));
+    }
+  }
 
   // send in the registration string
   std::ostringstream buff;
@@ -606,7 +651,7 @@ void newBrowser(QByteArray oofs_spec, bool do_fork)
 void interpretFile(QString filename) {
   QTextStream out(stdout);
   QByteArray oofs;
-  out << "Interpreting file: " << filename << endl;
+  out << "Interpreting file: " << filename << "\n";
   QFileInfo fi(filename);
   if (fi.isDir()) {
     oofs = filename.toLatin1();

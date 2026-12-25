@@ -1,16 +1,12 @@
 #include <iostream>
-#include <QApplication>
+#include <QCoreApplication>
 #include "platform.h"
 
 int main(int argc, char **argv) {
-  QApplication app(argc, argv);
-  // run update bin
-  Vlab::UpdateBinLog log = Vlab::updateBin();
-  // report errors
-  if (log.size() > 0) {
-    for (size_t i = 0; i < log.size(); i++)
-      std::cout << log[i] << "\n";
-  }
-
-  return 0;
+  QCoreApplication app(argc, argv);
+  Vlab::UpdateBinLog log;
+  const bool success = Vlab::generateLaunchers(Vlab::getVlabRoot(), log);
+  for (const auto &line : log)
+    std::cerr << line << '\n';
+  return success ? 0 : 1;
 }

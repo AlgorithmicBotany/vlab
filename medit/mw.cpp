@@ -28,6 +28,7 @@
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QLabel>
+#include <QSaveFile>
 #include <QTextStream>
 #include <iostream>
 #include "resources.h"
@@ -39,15 +40,19 @@
 
 using namespace Qt;
 using namespace std;
+
+static QDir imageQualityConfigDir() {
+  const QString path = qEnvironmentVariable("VLABCONFIGDIR");
+  return QDir(path.isEmpty() ? QDir::home().filePath(".vlab") : path);
+}
+
 // -------------------- Construction --------------------
 MW::MW(int n, char **args, QWidget *parent)
     : QMainWindow(parent), filename(0) {
   setUnifiedTitleAndToolBarOnMac(true);
   modified = false;
   init();
-  QFile *c = new QFile(QString(getenv("VLABCONFIGDIR")) + QString("/medit"));
-  if (c->exists())
-    loadconfiguration(c);
+  loadconfiguration();
   parse(n, _savingMode, args);
   viewer->setSavingMode(_savingMode);
 }
@@ -132,8 +137,8 @@ void MW::init() {
   _sm = options->addAction("sm - 4x4", viewer, SLOT(smpage()));
   _md = options->addAction("md - 8x8", viewer, SLOT(mdpage()));
   _lg = options->addAction("lg - 16x16", viewer, SLOT(lgpage()));
-  // options->addSeparator();
-   //options->addAction("Image Quality...", this, SLOT(editSmooth()));
+  options->addSeparator();
+  options->addAction(tr("Image Quality..."), this, &MW::editSmooth);
   //  _bg = options->addAction("Show Background", this, SLOT(bg()), CTRL + Key_B);
   menuBar()->addMenu(options);
 
@@ -295,52 +300,51 @@ void MW::parse(int n, SavingMode &savingMode, char **args) {
   }
 }
 
-void MW::loadconfiguration(QFile *config) {
-  /*
-  QTextStream fin(config);
-  int s;
-  QString heading;
-  config->open(QIODevice::ReadOnly);
-  fin >> heading;
-  while (!fin.atEnd()) {
-    // between 0 (min) and ?(80)
-    if ((heading == "SMOOTHNESS") || (heading == "smoothness")) {
-      fin >> s ; fin.flush();
-      viewer->setSmoothness(s);
-    }
-    // 1 -> ON, 0 -> OFF
-    if ((heading == "ENHANCED_RESIZE") || (heading == "enhanced_resize")) {
-      fin >> s; fin.flush();
-      viewer->setEnhance((bool)s);
-    }
-    // 1 -> ON, 0 -> OFF
-    if ((heading == "PAGE_SMOOTH") || (heading == "page_smooth")) {
-      fin >> s; fin.flush();
-      viewer->setPageSmooth((bool)s);
-    }
-    fin >> heading;
-  }
-  config->close();
-  statusBar()->showMessage("Loaded Config", 2000);
-  */
-}
+void MW::loadconfiguration() {
+  QFile config(imageQualityConfigDir().filePath("medit"));
+  if (!config.open(QIODevice::ReadOnly | QIODevice::Text))
+    return;
 
-void MW::saveconfiguration(QFile *config) {
-  /*
-  QTextStream fout(config);
-  config->open(QIODevice::WriteOnly);
-  fout << "SMOOTHNESS " << viewer->getSmoothness() << "\n";
-  fout << "ENHANCED_RESIZE " << viewer->getEnhance() << "\n";
-  fout << "PAGE_SMOOTH " << viewer->getPageSmooth() << "\n";
-  config->close();
-  statusBar()->showMessage("Saved Config", 2000);
-  */
+  QTextStream input(&config);
+  bool resize = viewer->getEnhance();
+  int smoothness = viewer->getSmoothness();
+  while (!input.atEnd()) {
+    const QStringList fields = input.readLine().simplified().split(' ');
+    if (fields.size() != 2)
+      continue;
+    const QString key = fields[0].toUpper();
+    bool ok;
+    const int value = fields[1].toInt(&ok);
+    if (!ok)
+      continue;
+    if (key == "SMOOTHNESS" && value >= 0 && value <= 80)
+      smoothness = value;
+    else if (key == "ENHANCED_RESIZE" && (value == 0 || value == 1))
+      resize = value == 1;
+    else if (key == "PAGE_SMOOTH" && (value == 0 || value == 1))
+      resize = value == 0;
+  }
+  viewer->setEnhance(resize);
+  viewer->setPageSmooth(!resize);
+  viewer->setSmoothness(smoothness);
 }
 
 // --------------------- Slots --------------------
 void MW::saveconfig() {
-  saveconfiguration(
-      new QFile(QString(getenv("VLABCONFIGDIR")) + QString("/medit")));
+  const QDir dir = imageQualityConfigDir();
+  QSaveFile config(dir.filePath("medit"));
+  if (!dir.mkpath(".") || !config.open(QIODevice::WriteOnly | QIODevice::Text)) {
+    statusBar()->showMessage(tr("Could not save image quality settings"), 4000);
+    return;
+  }
+  QTextStream output(&config);
+  output << "SMOOTHNESS " << viewer->getSmoothness() << '\n'
+         << "ENHANCED_RESIZE " << int(viewer->getEnhance()) << '\n'
+         << "PAGE_SMOOTH " << int(viewer->getPageSmooth()) << Qt::endl;
+  if (output.status() == QTextStream::Ok && config.commit())
+    statusBar()->showMessage(tr("Saved image quality settings"), 2000);
+  else
+    statusBar()->showMessage(tr("Could not save image quality settings"), 4000);
 }
 
 void MW::editSmooth() {
