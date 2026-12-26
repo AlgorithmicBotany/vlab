@@ -1,6 +1,6 @@
 TEMPLATE = lib
 CONFIG += plugin c++17
-QT += widgets
+QT += widgets openglwidgets
 TARGET = vlabworkflow
 DESTDIR = plugins/generic
 SOURCES = driver.cpp

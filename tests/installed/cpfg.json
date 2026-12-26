@@ -1,0 +1,16 @@
+{
+  "lychnis": {
+    "fixture": "ext/10-manuals/ext/10-GettingStarted/ext/01-Lychnis",
+    "batch": ["-g", "-M", "material.mat", "-str", "result.str", "plant.l", "plant.v", "plant.a"],
+    "output": "result.str",
+    "sha256": "f09d697d8a4ef3a7f6f18a4e6f0b2a31eb633cddb7378c2849ebe92491fafd76",
+    "assets": ["functions.fset", "leaf.s", "petal.s", "calyx.con"]
+  },
+  "textured-surfaces": {
+    "fixture": "ext/10-manuals/ext/11-CPFG/ext/TexturedSurfaces",
+    "batch": ["-g", "-M", "material.mat", "-str", "result.str", "plant.l", "plant.v", "plant.a"],
+    "output": "result.str",
+    "sha256": "e04832606c0cdfedc8c447ebee09a8280a8256376f53c8058d7c07556c85db66",
+    "assets": ["leaf.s", "maple.png"]
+  }
+}
