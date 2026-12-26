@@ -1,0 +1,58 @@
+name: Ubuntu AMD64 trial
+
+on:
+  push:
+    branches: [ci/ubuntu-amd64-trial]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ubuntu-amd64-trial
+  cancel-in-progress: true
+
+jobs:
+  installed:
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install build and headless test dependencies
+        run: |
+          test "$(dpkg --print-architecture)" = amd64
+          uname -a
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential qt6-base-dev libqt6opengl6-dev libglu1-mesa-dev \
+            libglut-dev libreadline-dev bison flex xxd xvfb xauth xfonts-base \
+            qt6-qpa-plugins libxcb-cursor0 libgl1-mesa-dri
+          qmake6 -query QT_VERSION
+
+      - name: Build and install the Ubuntu tarball
+        run: |
+          ./configure.sh
+          ./compile_all.sh -j 4
+          version=$(./.binaries/bin/version)
+          build=$(./.binaries/bin/version -b)
+          tar -xzf "Distribution/vlab-$version-$build-x86_64-pc-linux-gnu.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/vlab-$version"
+          ./bin/postinstall.sh
+          ./bin/version -v -b -d
+          readelf -h ./bin/browser | grep 'Machine:' | grep -F X86-64
+          echo "SUITE=$PWD" >> "$GITHUB_ENV"
+
+      - name: Run six passes of Multiview, Lychnis and TexturedSurfaces
+        run: |
+          echo "Open file limits (soft/hard) $(ulimit -Sn)/$(ulimit -Hn)"
+          xvfb-run -a python3 tests/installed/run.py --package "$SUITE" \
+            --oofs "$SUITE/oofs" --results "$RUNNER_TEMP/results" \
+            --commit "$GITHUB_SHA" --runs 6
+
+      - name: Report launch counts and failure diagnostics
+        if: always() && env.SUITE != ''
+        run: |
+          python3 tests/installed/trial_report.py "$RUNNER_TEMP/results" >> "$GITHUB_STEP_SUMMARY"

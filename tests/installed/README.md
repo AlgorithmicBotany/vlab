@@ -54,3 +54,13 @@ A zero exit means all automated checks passed. The runner records failures by ca
 To check failure isolation, copy the entire `tests/installed` directory to a temporary directory. Change the Lychnis `sha256` in that copy of `cpfg.json` to 64 zeros. Run the copied `run.py` with the usual arguments and `--runs 1`. Expect a `lychnis/derive` mismatch, completed TexturedSurfaces checks and exit code 1.
 
 To test the failure path, copy [exports.json](exports.json) outside the checkout and replace the `shape.obj` digest with 64 zeros. Append `--runs 1 --expected /path/to/your/copy.json` to the command above. Expect exit 1 with the filename and both digests. Review differences before updating any reference.
+
+## Ubuntu AMD64 trial on GitHub Actions
+
+Only pushes to `ci/ubuntu-amd64-trial` trigger [this workflow](../../.github/workflows/ubuntu-amd64-trial.yml). Keep this branch separate from main. To repeat the same commit, open its run under **Actions → Ubuntu AMD64 trial** and choose **Re-run all jobs**.
+
+The standard Ubuntu 24.04 x64 runner builds and extracts the tarball, runs postinstall and uses Xvfb for six complete passes (`--runs 6`). Each pass should open four lab tables, two for Multiview and one for each CPFG model. Check the job summary for 24/24, all cases passing and zero `FD_SETSIZE` diagnostics. Look in the step logs for failures and file limits. A clean sample cannot rule out an intermittent issue.
+
+This public trial uses read-only repository access and retains only normal Actions logs and summaries. No packages, screenshots or caches are uploaded. The job has a 60-minute timeout.
+
+To stop the trial, cancel any active run, then delete only the trial branch with `git push origin --delete ci/ubuntu-amd64-trial`. Existing run history remains until it expires or is deleted separately in Actions. No changes to main or repository settings are needed.

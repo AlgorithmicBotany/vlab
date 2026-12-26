@@ -308,7 +308,7 @@ def main():
     parser.add_argument("--case", choices=["multiview", *CPFG_CASES],
                         help="Run a single model (default: all)")
     parser.add_argument("--timeout", type=int, default=120, help="Seconds per action or command")
-    parser.add_argument("--runs", type=int, choices=(1, 2), default=2)
+    parser.add_argument("--runs", type=int, choices=range(1, 7), default=2)
     args = parser.parse_args()
     args.cases = [args.case] if args.case else ["multiview", *CPFG_CASES]
     args.package = args.package.resolve()
