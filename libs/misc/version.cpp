@@ -41,12 +41,12 @@ int version_minor() { return 0; }
 int version_minor_minor() { return 0; }
 
 int build_number() {
-  return 3619; // this build number is changed manually 
+  return 3620; // this build number is changed manually
 }
 
 std::string build_date_string() {
   // Date of build is set manually
-  return "June 19th, 2026";
+  return "December 28th, 2026";
 }
 
 std::string version_string() {
