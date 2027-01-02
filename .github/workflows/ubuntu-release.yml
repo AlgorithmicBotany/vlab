@@ -80,6 +80,8 @@ jobs:
             tar -xzf "Distribution/$package" -C "$install_root"
             suite="$install_root/vlab-$version"
             (cd "$suite" && ./bin/postinstall.sh)
+            # sourceme.sh appends this variable, which is unset on a clean runner.
+            export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
             . "$suite/bin/sourceme.sh"
             test "$("$suite/bin/version" -v -b)" = "$version $build"
             readelf -h "$suite/bin/browser" | grep "Machine:" | grep -F "$EXPECTED_MACHINE"
