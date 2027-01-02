@@ -1,0 +1,116 @@
+name: Ubuntu release packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing vlab release tag to build
+        required: true
+        type: string
+        default: v6.0-3620
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ubuntu-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Ubuntu 24.04 ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            machine: X86-64
+            platform: x86_64-pc-linux-gnu
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            machine: AArch64
+            platform: aarch64-unknown-linux-gnu
+
+    steps:
+      - name: Check out the selected release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Install build and test dependencies
+        run: |
+          set -euo pipefail
+          test "$(dpkg --print-architecture)" = "${{ matrix.arch }}"
+          uname -a
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential qt6-base-dev libqt6opengl6-dev libglu1-mesa-dev \
+            libglut-dev libreadline-dev bison flex xxd xvfb xauth xfonts-base \
+            qt6-qpa-plugins libxcb-cursor0 libgl1-mesa-dri
+          qmake6 -query QT_VERSION
+
+      - name: Build, package and test installed models
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          EXPECTED_MACHINE: ${{ matrix.machine }}
+          PLATFORM: ${{ matrix.platform }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release-output"
+          log="$RUNNER_TEMP/release-output/build-test-${EXPECTED_ARCH}.log"
+          bash -o pipefail -c '
+            set -euo pipefail
+            source_arch=$(dpkg --print-architecture)
+            test "$source_arch" = "$EXPECTED_ARCH"
+            ./configure.sh
+            ./compile_all.sh -j 4
+
+            version=$(./.binaries/bin/version)
+            build=$(./.binaries/bin/version -b)
+            test "v${version}-${build}" = "$RELEASE_TAG"
+            package="vlab-${version}-${build}-${PLATFORM}.tar.gz"
+            test -s "Distribution/$package"
+            install_root="$RUNNER_TEMP/package-install"
+            mkdir -p "$install_root"
+            tar -xzf "Distribution/$package" -C "$install_root"
+            suite="$install_root/vlab-$version"
+            (cd "$suite" && ./bin/postinstall.sh)
+            . "$suite/bin/sourceme.sh"
+            test "$("$suite/bin/version" -v -b)" = "$version $build"
+            readelf -h "$suite/bin/browser" | grep "Machine:" | grep -F "$EXPECTED_MACHINE"
+
+            cpfg_root="$suite/oofs/ext/10-manuals/ext/10-GettingStarted/ext/01-Lychnis"
+            cd "$cpfg_root"
+            xvfb-run -a "$suite/bin/cpfg" -g -M material.mat -str result.str plant.l plant.v plant.a
+            echo "f09d697d8a4ef3a7f6f18a4e6f0b2a31eb633cddb7378c2849ebe92491fafd76  result.str" | sha256sum -c -
+
+            textured_root="$suite/oofs/ext/10-manuals/ext/11-CPFG/ext/TexturedSurfaces"
+            cd "$textured_root"
+            xvfb-run -a "$suite/bin/cpfg" -g -M material.mat -str result.str plant.l plant.v plant.a
+            echo "e04832606c0cdfedc8c447ebee09a8280a8256376f53c8058d7c07556c85db66  result.str" | sha256sum -c -
+
+            lpfg_root="$suite/oofs/ext/10-manuals/ext/12-LPFG/ext/Multiview"
+            cd "$lpfg_root"
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$suite/bin/lpfg" -out shape.obj lsystem.l view.v material.mat
+            echo "b40a45681583386b39effb5bb50645fc7a340f0667576366e243c7a7f90dd894  shape.obj" | sha256sum -c -
+            echo "34fcb5aa3fc32ea23ea3671d721caa65e4c0bb6c59c902b55291bda7c4649125  shape.mtl" | sha256sum -c -
+
+            cp "$GITHUB_WORKSPACE/Distribution/$package" "$RUNNER_TEMP/release-output/"
+            cd "$RUNNER_TEMP/release-output"
+            sha256sum "$package" > "$package.sha256"
+            echo "Validated $package on $source_arch"
+          ' 2>&1 | tee "$log"
+
+      - name: Upload package and build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vlab-${{ inputs.tag }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release-output/*
+          if-no-files-found: warn
+          retention-days: 7
